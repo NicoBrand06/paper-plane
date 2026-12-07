@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1d1236">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Paper Plane</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game" aria-label="Paper Plane game"></canvas>
+
+<div id="hud" class="hidden"><div id="hudDist">0<small>m</small></div><div id="hudCoins"><i class="coin"></i><span>0</span></div></div>
+<div id="hint" class="hidden"><b>HOLD</b> to climb · <b>RELEASE</b> to dive</div>
+<div id="puInfo"></div>
+<div id="zoneBanner" class="hidden"><span>ZONE</span></div>
+<div id="banner" class="hidden"><div class="wrap"><span>✦ LEGENDARY ✦</span></div></div>
+
+<div id="title" class="screen">
+  <h1 class="logo"><span>PAPER</span><span>PLANE</span></h1>
+  <div class="tap">TAP TO FLY</div>
+  <div class="sub" id="titleBest"></div>
+  <div class="missions" id="tiMis"></div>
+  <div class="row"><button class="btn btn-sm btn-alt" id="btnShopT">HANGAR</button><button class="btn btn-sm" id="btnCodexT">CODEX</button></div>
+</div>
+
+<div id="over" class="screen hidden">
+  <div class="card">
+    <div class="newbest hidden" id="newBest">NEW BEST!</div>
+    <div class="big" id="ovDist">0m</div>
+    <div class="stats">
+      <div><small>COINS</small><b id="ovCoins">+0</b></div>
+      <div><small>BEST</small><b id="ovBest">0m</b></div>
+      <div><small>BANK</small><b id="ovBank">0</b></div>
+      <div><small>STARS</small><b id="ovStars">0</b></div>
+    </div>
+    <div class="prog" id="ovProg"></div>
+    <div class="nudge" id="ovNudge"></div>
+    <div class="missions" id="ovMis"></div>
+    <div class="pugot hidden" id="ovPU"><small>POWER-UPS</small><div class="icons" id="ovPUList"></div></div>
+    <button class="btn btn-big" id="btnAgain">FLY AGAIN</button>
+    <div class="row"><button class="btn btn-sm btn-alt" id="btnShop">HANGAR</button><button class="btn btn-sm" id="btnCodex">CODEX</button><button class="btn btn-sm" id="btnShare">SHARE</button></div>
+    <div class="anykey">or press any key</div>
+  </div>
+</div>
+
+<div class="corner" id="corner"><button class="btn" id="btnSound">SOUND OFF</button><button class="btn" id="btnFx">FX ON</button></div>
+
+<div id="hangar" class="hidden">
+  <div class="hg-top">
+    <div class="hg-title">HANGAR</div>
+    <div class="hg-lvl"><span id="hLvl">LV 1</span><div class="bar"><i id="hXp"></i></div></div>
+    <div class="hg-wallet"><span><i class="coin"></i><b id="hCoins">0</b></span><span><i class="star"></i><b id="hStars">0</b></span></div>
+  </div>
+  <div class="hg-show" id="hShow"><div class="hg-name" id="hName"></div></div>
+  <div class="hg-panel">
+    <div class="hg-tabs"><button class="btn" data-h="planes">PLANES</button><button class="btn" data-h="upgrades">UPGRADES</button><button class="btn" data-h="ability">ABILITY</button><button class="btn" data-h="customize">CUSTOMIZE</button><button class="btn" data-h="pets">PETS</button><button class="btn" data-h="codex">CODEX</button></div>
+    <div class="hg-sub hidden" id="hSub"></div>
+    <div class="list" id="hList"></div>
+    <div class="row"><button class="btn" id="btnClose">BACK</button><button class="btn btn-alt" id="btnFly">FLY!</button></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script src="js/data.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/save.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
