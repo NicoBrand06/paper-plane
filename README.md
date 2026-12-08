@@ -1,7 +1,102 @@
 # Paper Plane
 
-A retro pixel-art paper plane flying game. Plain HTML/CSS/JS, no build step.
+**A retro pixel-art endless flyer. Time your throw, then hold to climb and release to dive, and see how far one sheet of paper can go. A run takes about a minute; unlocking everything takes 30+ hours.**
 
-Play: https://nicobrand06.github.io/paper-plane/
+### [▶ Play it here](https://nicobrand06.github.io/paper-plane/)
 
-Tune prices and stats in `js/data.js`.
+Works on phones (touch) and laptops (mouse, or hold Space). No install, no account, no real money. Progress saves in your browser.
+
+---
+
+## The problem
+
+One-button endless games are perfect for a spare minute in class: anyone can play in seconds. But most of them are shallow. After a few runs you've seen everything, there's nothing to work toward, and there's no reason to open the tab again tomorrow.
+
+Deep progression games fix the "why come back" problem, but they usually come with long sessions, energy timers or real-money shops.
+
+**The goal:** keep the one-minute, one-button run, and put a long, generous progression system around it, so every run moves you a little closer to the next plane, pet or upgrade. No paywalls, ever.
+
+## Who it's for
+
+College students on phones and laptops: one-minute sessions between or during classes, often one-handed, usually with the sound off.
+
+## Key product decisions & trade-offs
+
+| Decision | Why | Trade-off |
+|---|---|---|
+| **One-button flight (hold = climb, release = dive)** | Learnable in one run, playable one-handed in class. Depth comes from energy management: climbing costs speed, diving earns it back, and stalling ends the run. A timing meter on the throw adds a skill moment before every run. | One button limits how expressive the controls can be. Plane abilities (a second button, or E / Shift) add depth for players who want it. |
+| **Six zones (plus a secret one) that get harder with distance** | Suburbs → Coastline → Downtown → Mountains → Storm Front → Night Sky, then the loop repeats faster ("lap 2"). Each zone has its own hazards, so a long run feels like a trip. Birds start homing in on you and ground throwers lob water balloons as difficulty rises. The first 150 m are hazard-light so new players learn the controls. A secret zone (Upper Atmosphere) rewards flying high as you leave the Night Sky. | More content to tune: every zone's spawn table lives in `js/data.js` (`ZONES`, `HAZ`). |
+| **15 power-ups, two of them legendary** | Variety inside a run: common ones (Tailwind, Shield, Coin Magnet) show up often, while the legendary Golden Crane and Paper Dragon are rare and deliberately overpowered, so landing one is a story to tell. | Overpowered pickups can trivialize a run, so they are short (10–12 s) and rare. |
+| **Two currencies: coins and Stars** | Coins come from every run and buy upgrades. Stars come from milestones (missions, achievements, first-time sightings, mastery) and gate the top planes and pets, so the best items reward playing *well and widely*, not just grinding. | Two currencies are harder to explain. The Hangar always shows both, and prices show which you're short of. |
+| **Per-plane progression** | 12 planes, each with its own feel, its own ability (dodge roll, afterburner, pellet guns, ink bombs, cloak…), 5 stats × 10 levels and ability upgrades. Upgrading one plane does not carry over, so every new plane is a fresh goal. Mastery 1–20 per plane adds an exclusive paint and a badge. | Switching planes means starting their upgrades from zero. Account-wide workshop upgrades (coin magnet, power-up duration) soften that. |
+| **Cosmetics and pets as long-term goals** | 22 paints, 17 trails, 12 decals, 4 crash effects, and 8 pets that follow you and give small buffs (grab coins, absorb a hit, warn about attacks). They level up as you fly with them. A second pet slot is a late-game purchase. | Pet buffs must stay small so skill still matters more than what you own. |
+| **Generous early game, slow late game** | The first upgrades cost 10–60 coins and there's a level-up every couple of runs, so the first sessions always have something just within reach. Later items cost far more, which stretches full completion past 30 hours. | Late-game pacing is an estimate until real players try it (see Metrics). All prices are in one file so they're easy to retune. |
+| **Rare sightings and secrets** | A giant hillside "P", a UFO, a whale, a lake monster, attic ghosts, a secret plane tapped out of the sun. Each shows "RARE SIGHTING!" only the first time, then quietly counts in the Codex. Rare surprises give people something to talk about. | If it's too rare, nobody sees it. Odds live in `EGG` in `js/data.js` (the "P" is about 1 in 25 runs). |
+| **No real money, ever** | It's a free game for friends and a portfolio piece. Everything is earned by playing. | No monetization, by choice. |
+
+## How the economy is paced
+
+These are **estimates from a spreadsheet model**, not measured playtimes. The model assumes a typical player who does about one run per minute and spends about half their coins on upgrades and cosmetics. Bot runs were used to calibrate it.
+
+| Unlock | Price | Roughly unlocked by run # |
+|---|---|---|
+| Glider | 200 coins | ~11 |
+| Jet | 500 | ~27 |
+| Paper Fighter | 1,800 | ~80 |
+| Hummingbird (first pet) | 800 + 12 ★ | ~55 |
+| Stealth Wing | 6,500 + 30 ★ | ~300 |
+| Second pet slot | 10,000 + 60 ★ | ~900 |
+| Golden Plane | 30,000 + 120 ★ | ~990 (about 16 h) |
+| Baby Dragon (legendary pet) | 20,000 + 120 ★ | ~1,500 (about 25 h) |
+
+Everything together costs about 263,000 coins and 1,040 Stars. The full table is in [docs/PRD.md](docs/PRD.md).
+
+## Metrics I'd track
+
+- **Runs per session**: does the one-minute run fit the gap between classes?
+- **D1 / D7 retention**: does progression bring people back?
+- **Time to first purchase, and time to each plane**: is the early game as generous as intended, and does the model match reality?
+- **Furthest zone reached**: where does difficulty stop people?
+- **Ability use per run**: are abilities used, or forgotten?
+- Supporting: share-button use, the share of players who find each secret, pet and cosmetic purchases.
+
+## Playtest learnings
+
+[TO FILL]
+
+## Roadmap
+
+**Now**
+- Run playtests and fill in the learnings above
+- Check the economy pacing against real runs
+
+**Next**
+- Join the Pocket Arcade hub site with my other games
+- Decide whether coins are shared across arcade games
+
+See [docs/roadmap.md](docs/roadmap.md) for the full list.
+
+## How it was built
+
+Built with **[Claude Code](https://claude.com/claude-code)**. I acted as the PM: I wrote the specs, playtested every build, and made the design calls (one-button controls, zones, power-ups, progression depth, art direction). Claude Code wrote the implementation.
+
+**Tech:** vanilla JavaScript + `<canvas>`, no frameworks, no build step. It runs from `index.html` directly or from GitHub Pages.
+
+```
+index.html        page shell
+css/style.css     UI styles
+js/data.js        every item, price and stat (tune here)
+js/entities.js    plane physics, hazards, power-ups, abilities, pets
+js/save.js        localStorage save with version migration
+js/gfx.js         pixel sprites and icons
+js/game.js        game flow, events, crash effects
+js/render.js      world drawing, trails, sightings
+js/shop.js        Hangar menu, upgrades, XP and levels
+js/main.js        startup, input, menus, debug mode
+```
+
+**Run locally:** open `index.html` in a browser. Add `?debug=1` (or press D on the title screen) for debug keys.
+
+**Saves:** stored in `localStorage` under `paperplane.save`. Older saves are upgraded automatically, and the original is kept as a backup.
+
+**Docs:** [PRD](docs/PRD.md) · [Decision log](docs/decision-log.md) · [Playtest template](docs/playtest-template.md) · [Roadmap](docs/roadmap.md)
