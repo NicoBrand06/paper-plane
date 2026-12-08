@@ -69,6 +69,7 @@ function doLaunch(){
   const p = world.plane, m = meter, perfect = m >= CFG.PERFECT;
   p.v = launchSpeed(m, stats); p.a = p.pitch = CFG.LAUNCH_ANGLE;
   state = 'fly'; kidThrow = 0.35; sfx.launch();
+  save.runs++; persist();   // a run counts once the plane is thrown, so leaving mid-flight still records it
   pop(perfect ? 'PERFECT!' : m > 0.65 ? 'GOOD!' : m > 0.35 ? 'OK' : 'WEAK...', p.x + 10, p.y + 16, PAL[perfect ? 19 : m > 0.65 ? 10 : 7], perfect ? 1.3 : 1);
   burst(p.x - 4, p.y, perfect ? 16 : 8, perfect ? [19, 18, 11] : [11, 12], 50, {g:0});
   if (perfect){ shake = 0.25; flash = 0.2; }
@@ -90,9 +91,9 @@ function doCrash(e){
 }
 function endRun(){
   state = 'over'; show(abBtn, false);
-  const m = world.maxM, earned = world.coinsRun, nb = m > save.best && m > 0;
-  if (nb) save.best = m;
-  save.coins += earned; save.runs++; save.st.dist += m; save.st.abilities += run.abUses; save.st.kills += run.kills;
+  const m = world.maxM, earned = world.coinsRun, nb = m > run.best0 && m > 0;   // vs the best before this run (saveProgress may have stored part of it)
+  if (m > save.best) save.best = m;
+  save.coins += earned; save.st.dist += m; save.st.abilities += run.abUses; save.st.kills += run.kills;
   if (run.hintT > 3) save.hint = true;
   save.noLegend = world.got.some(id => PU_BY[id].rar === 3) ? 0 : save.noLegend + 1;   // legendary pity timer
   persist();
@@ -104,9 +105,24 @@ function endRun(){
   rollMissions();
   lastDist = m;
   el.ovDist.textContent = m + 'm'; el.ovCoins.textContent = '+' + earned; el.ovBest.textContent = save.best + 'm'; el.ovBank.textContent = save.coins; el.ovStars.textContent = save.stars;
-  show(el.newBest, nb); show(el.hud, false); show(el.over, true); show(el.corner, true);
+  show(el.newBest, nb); show(el.hud, false); show(el.over, true); show(el.corner, true); fitOver();
   overAt = performance.now();
   if (nb) sfx.best();
+}
+// shrink the game-over card if it does not fit between the top button row and the bottom of the screen
+function fitOver(){
+  const card = el.over.querySelector('.card'); if (!card || el.over.classList.contains('hidden')) return;
+  card.style.transform = '';
+  const top = parseFloat(getComputedStyle(el.over).paddingTop) || 0, room = innerHeight - top - 8, h = card.offsetHeight;
+  if (h > room) card.style.transform = `scale(${Math.max(0.6, room / h).toFixed(3)})`;
+}
+window.addEventListener('resize', fitOver);
+if (window.ResizeObserver) new ResizeObserver(fitOver).observe(el.over.querySelector('.card'));   // re-fit when content or the font changes its height (transform does not)
+// Leaving mid-run (tab hidden, page closed, Back button, ARCADE): keep the distance flown so far as the best.
+// Coins are still only banked when the run ends, as before.
+function saveProgress(){
+  if (run && world && (state === 'fly' || state === 'crashed') && world.maxM > save.best) save.best = world.maxM;
+  persist();
 }
 function updHud(){
   const m = distM(), c = world ? world.coinsRun : 0, fxw = world ? world.fx : {}, crane = fxw.crane > 0;

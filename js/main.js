@@ -51,6 +51,10 @@ onBtn('#btnCodexT', () => openShop('codex'));
 onBtn('#btnSound', () => { save.sound = !save.sound; if (save.sound){ ensureAudio(); sfx.coin(); } persist(); refreshToggles(); });
 onBtn('#btnFx', () => { save.fx = !save.fx; persist(); refreshToggles(); });
 onBtn('#btnShare', () => share());
+const ARCADE_URL = 'https://nicobrand06.github.io/';   // full URL so it also works when the game is opened as a local file
+onBtn('#btnArcade', () => { saveProgress(); location.href = ARCADE_URL; });
+window.addEventListener('pagehide', saveProgress);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveProgress(); });
 
 async function share(){
   const text = `✈️ I flew ${lastDist}m in Paper Plane — beat that: ${location.href}`;
