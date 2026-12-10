@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-07. Ordered by priority within each column. Nothing here is a commitment until it moves to Now.
+Updated 2026-12-08. Ordered by priority within each column. Nothing here is a commitment until it moves to Now.
 
 ## Now
 - Run playtests with 5–10 friends in class, using the [playtest template](playtest-template.md)
@@ -15,7 +15,6 @@ Updated 2026-12-07. Ordered by priority within each column. Nothing here is a co
 - Tutorial tweaks based on first-run observations
 
 ## Later
-- Daily challenge run with a shareable score card
 - Save export / import so progress can move between devices
 - Installable PWA with offline play
 - Accessibility pass: colour-blind-safe UI, reduced motion and screen-shake options
@@ -23,3 +22,4 @@ Updated 2026-12-07. Ordered by priority within each column. Nothing here is a co
 ## Done
 - 2026-12-04: Progression update: 12 planes with abilities, per-plane upgrades and mastery, cosmetics, 8 pets, player levels, Stars, Hangar menu, ground throwers, save migration
 - 2026-12-07: Live on GitHub Pages
+- 2026-12-08: Daily Flight: daily seeded course in 5 rotating themes, the Comet, streaks, share card (Playtest 2 request)

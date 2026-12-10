@@ -380,6 +380,8 @@ function drawTrail(style, t){
       case 'lightning': if (age > 0.25 || i === 0) break; { const q = trail[i - 1]; b.fillStyle = PAL[((t * 30) | 0) & 1 ? 11 : 20]; lineB(SX(q.x), SY(q.y) + Math.round((hash(i + ((t * 20) | 0)) - 0.5) * 6), x, y); } break;
       case 'glitch': if (i % 3) break; if (hash(i + ((t * 12) | 0)) < 0.4) break; b.fillStyle = PAL[[22, 18, 11, 14][(hash(i * 3 + ((t * 9) | 0)) * 4) | 0]]; b.fillRect(x + Math.round((hash(i + ((t * 15) | 0)) - 0.5) * 8), y, 2 + ((hs * 4) | 0), 1); break;
       case 'stars': if (i % 4) break; b.fillStyle = PAL[[11, 10, 14][(hs * 3) | 0]]; if (Math.sin(t * 14 + hs * 20) > 0){ b.fillRect(x - 1, y, 3, 1); b.fillRect(x, y - 1, 1, 3); } else b.fillRect(x, y, 1, 1); break;
+      case 'comet': { if (age > 0.6) break; const c = age < 0.07 ? 11 : age < 0.2 ? 21 : age < 0.38 ? 20 : 14; b.fillStyle = PAL[c]; b.fillRect(x, y, 1, age < 0.25 ? 2 : 1);   // Daily Flight: icy tail + glints
+        if (i % 5 === 0 && Math.sin(t * 18 + hs * 30) > 0.3){ b.fillStyle = PAL[hs < 0.5 ? 10 : 11]; const sx = x + Math.round((hs - 0.5) * 7), sy = y + Math.round((hash(i + 9) - 0.5) * 7); b.fillRect(sx, sy, 1, 1); if (age < 0.25){ b.fillRect(sx - 1, sy, 3, 1); b.fillRect(sx, sy - 1, 1, 3); } } break; }
       case 'feathers': if (i % 6) break; b.fillStyle = PAL[hs < 0.5 ? 11 : 13]; b.fillRect(x + Math.round(Math.sin(age * 7 + hs * 6) * 3), y + Math.round(age * 10), 2, 1); break;
       default: if (age > 0.3 && (i & 1)) break; if (age > 0.45 && i % 3) break; b.fillStyle = PAL[age < 0.12 ? 11 : age < 0.25 ? 12 : age < 0.4 ? 7 : 5]; b.fillRect(x, y, 1, 1);
     }
@@ -399,6 +401,7 @@ function drawAbilityFx(p, t){
   const cx = SX(p.x), cy = SY(p.y);
   if (world.hover > 0){ b.fillStyle = PAL[19]; for (let i = 0; i < 10; i++){ const a = t * 6 + i * 0.63, r = 5 + (i % 3) * 3; b.fillRect(cx + Math.round(Math.cos(a) * r), cy + 6 + ((t * 30 + i * 5) | 0) % 14, 1, 2); } }
   if (world.midas > 0){ b.fillStyle = PAL[10]; for (const [x, y, a] of RING11) if (((a * 4 + t * 10) | 0) % 3 === 0) b.fillRect(cx + x, cy + y, 1, 1); }
+  if (world.cometT > 0){ b.fillStyle = PAL[((t * 16) | 0) & 1 ? 10 : 21]; for (const [x, y, a] of RING11) if (((a * 6 - t * 14) | 0) % 4 === 0) b.fillRect(cx + x, cy + y, 1, 1); }   // Comet Dash: spinning coin-pull ring
   if (world.flare > 0){ b.fillStyle = PAL[((t * 20) | 0) & 1 ? 10 : 9]; for (let i = 0; i < 8; i++){ const a = i / 8 * 6.283 + t * 3, r = 9 + Math.sin(t * 20 + i) * 2; b.fillRect(cx + Math.round(Math.cos(a) * r), cy + Math.round(Math.sin(a) * r), 2, 1); } }
 }
 // ground throwers & what they throw
@@ -461,6 +464,12 @@ function render(){
     }
   }
 
+  // Daily Flight coin-shower clouds (fly under one to start a coin rain)
+  if (world && state !== 'title') for (const q of world.showers){
+    if (q.done) continue; const x = SX(q.x), y = SY(q.y); if (x < -30 || x > W + 30) continue;
+    b.fillStyle = PAL[13]; disc(x, y + 1, 8); disc(x - 9, y + 3, 6); disc(x + 9, y + 3, 6); b.fillStyle = PAL[11]; disc(x - 1, y - 1, 6); disc(x + 7, y + 1, 4);
+    b.fillStyle = PAL[10]; for (let k = 0; k < 5; k++){ const yy = y + 9 + ((t * 30 + k * 9) | 0) % 16; b.fillRect(x - 10 + k * 5, yy, 2, 2); }
+  }
   // ground
   drawGround(gy, t);
   drawWeather(t, zc);
@@ -532,7 +541,7 @@ function render(){
   drawTrail(eqNow.trail, t);
 
   // plane
-  const frames = eqFrames(save.plane, eqNow, t);
+  const frames = eqFrames(state !== 'title' && run && run.daily ? 'comet' : save.plane, eqNow, t);
   const drawPlane = (x, y, ang, fl) => drawPlaneF(frames, x, y, ang, fl, 1);
   if (state === 'title'){ drawPets(titlePets, t); drawPlane(titleP.x, titleP.y, titleP.a, ((t * 8) | 0) & 1); }
   else if (world){
@@ -567,7 +576,7 @@ function render(){
 
   // foreground tufts (parallax 1.3)
   b.fillStyle = C([23, 3, 1, 0]);
-  { const f = 1.3, gyF = Math.round(H + 1 + iy * f); if (gyF < H + 4) for (let k = Math.floor(rcX * f / 23); k * 23 < rcX * f + W + 23; k++){ const hh = hash(k + 999); if (hh < 0.5) continue; const x = Math.round(k * 23 - rcX * f + hh * 10); const hgt = 2 + Math.floor(hh * 5); b.fillRect(x, gyF - hgt, 1, hgt + 6); b.fillRect(x - 2, gyF - hgt + 2, 1, hgt + 6); b.fillRect(x + 2, gyF - hgt + 1, 1, hgt + 6); } }
+  if (zc !== 'd_clouds'){ const f = 1.3, gyF = Math.round(H + 1 + iy * f); if (gyF < H + 4) for (let k = Math.floor(rcX * f / 23); k * 23 < rcX * f + W + 23; k++){ const hh = hash(k + 999); if (hh < 0.5) continue; const x = Math.round(k * 23 - rcX * f + hh * 10); const hgt = 2 + Math.floor(hh * 5); b.fillRect(x, gyF - hgt, 1, hgt + 6); b.fillRect(x - 2, gyF - hgt + 2, 1, hgt + 6); b.fillRect(x + 2, gyF - hgt + 1, 1, hgt + 6); } }
 
   // launch meter
   if (state === 'launch'){

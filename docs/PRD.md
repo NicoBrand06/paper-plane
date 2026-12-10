@@ -1,6 +1,6 @@
 # Paper Plane: Product Requirements
 
-Status: describes what is built as of 2026-12-07. Tuning values live in `js/data.js`; if this doc and that file disagree, the file wins.
+Status: describes what is built as of 2026-12-08. Tuning values live in `js/data.js`; if this doc and that file disagree, the file wins.
 
 ## 1. Summary
 Paper Plane is a one-button endless flyer for the browser. The player times a throw, then holds to climb and releases to dive, keeping a paper plane in the air as long as possible. A long progression system (12 planes, upgrades, abilities, cosmetics, pets, levels) gives every one-minute run a purpose.
@@ -83,6 +83,15 @@ Hummingbird, Butterfly, Owl, Firefly, Paper Fox Spirit, Cloud Puppy, Drone Buddy
 - `localStorage` key `paperplane.save`, with a save version number.
 - Version 1 saves migrate automatically; the original stays at `paperplane.save.v1`.
 
+### 5.9 Daily Flight
+- Menu button "DAILY FLIGHT" glows with a NEW badge when today's flight is ready; once used it counts down ("NEXT DAILY IN 6H 12M"). Days reset at local midnight.
+- Same course for everyone on a given date (seeded by the date). Theme by weekday: Cloud Kingdom (Sun), Golden Hour Coast (Mon, Sat), Neon City Night (Tue, Fri), Aurora Mountains (Wed), Storm Chase (Thu). Coin arches and coin-shower clouds; lighter hazards; it speeds up every 1,600 m.
+- The Comet: Daily-only, free, fixed stats, no upgrades, not in the Hangar. Fast and floaty, takes one extra hit, small always-on coin pull; Comet Dash (2 charges) is a long boost that pulls in coins.
+- Payout = (10 + 0.02 per meter + coins collected) × 1.25, × streak bonus (+10% per streak day, max +70%), capped at 600 coins. First flight of the day only; claimed at the throw. Rewarded flights also give player XP (no mastery or pet XP).
+- Streak: consecutive days; a missed day resets it to 1. Badges: Day Tripper (first flight), On Fire (7-day streak), Comet Chaser (30-day streak).
+- Share card: "🛩️ Daily Flight 2026-12-08: 2,340m · 🔥 4-day streak" plus the link (share sheet on phones, clipboard elsewhere).
+- Save (version 3): `daily` = last rewarded date, claimed flag, streak, best streak, all-time best, today's best, flights.
+
 ## 6. Economy pacing (model estimates)
 These numbers come from a spreadsheet model of a typical player (about one run per minute, spending about half of their coins on upgrades and cosmetics), calibrated with bot runs. **They are not measured playtimes.** Run numbers are cumulative, buying in this order.
 
@@ -107,4 +116,4 @@ These numbers come from a spreadsheet model of a typical player (about one run p
 See the README. Targets are [TO FILL] after the first playtests.
 
 ## 8. Where to tune
-All in `js/data.js`: `CFG` (flight feel), `ZONES` / `ZONE` / `HAZ` (world and hazards), `POWERUPS` / `PU`, `ECON` (rewards, XP, mastery, pet levels, second slot), `PLANES`, `UPGRADES`, `ABILITIES`, `PAINTS` / `TRAILS` / `DECALS` / `CRASHES`, `PETS`, `EGG` and `SIGHTINGS`, `MISSION_T` / `MISSION_REWARD`, `BADGES`.
+All in `js/data.js`: `CFG` (flight feel), `ZONES` / `ZONE` / `HAZ` (world and hazards), `POWERUPS` / `PU`, `ECON` (rewards, XP, mastery, pet levels, second slot), `PLANES`, `UPGRADES`, `ABILITIES`, `PAINTS` / `TRAILS` / `DECALS` / `CRASHES`, `PETS`, `EGG` and `SIGHTINGS`, `MISSION_T` / `MISSION_REWARD`, `BADGES`, `DAILY` (Daily Flight themes, payout, streak, the Comet).

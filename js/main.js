@@ -51,6 +51,9 @@ onBtn('#btnCodexT', () => openShop('codex'));
 onBtn('#btnSound', () => { save.sound = !save.sound; if (save.sound){ ensureAudio(); sfx.coin(); } persist(); refreshToggles(); });
 onBtn('#btnFx', () => { save.fx = !save.fx; persist(); refreshToggles(); });
 onBtn('#btnShare', () => share());
+onBtn('#btnDaily', () => { if (state === 'title') startRun(true); });
+onBtn('#btnDReplay', () => { if (state === 'over') startRun(true); });
+onBtn('#btnDShare', () => shareDaily());
 const ARCADE_URL = 'https://nicobrand06.github.io/';   // full URL so it also works when the game is opened as a local file
 onBtn('#btnArcade', () => { saveProgress(); location.href = ARCADE_URL; });
 window.addEventListener('pagehide', saveProgress);
@@ -86,6 +89,7 @@ function missionVal(m){
   return 0;
 }
 function checkMissions(){
+  if (run && run.daily) return;   // Daily Flights don't count toward missions
   for (const m of save.missions) if (!m.done && missionVal(m) >= m.n){ m.done = true; save.coins += m.r; save.stars += ECON.STAR_MISSION; persist(); popScreen('MISSION DONE +' + m.r + ' ★' + ECON.STAR_MISSION, PAL[18], 1.1); sfx.pu(1); }
 }
 function rollMissions(){
@@ -102,7 +106,7 @@ function renderMissions(){ for (const e2 of [el.tiMis, el.ovMis]) if (e2) e2.inn
 // ---------- achievements (pixel badges; secret ones stay ??? until earned) ----------
 function checkBadges(){
   const owned = {}; for (const id in save.planes) owned[id] = save.planes[id].own;
-  const c = {runs:save.runs, best:Math.max(save.best, world ? world.maxM : 0), zones:save.zonesSeen, combo:world ? world.maxCombo : 0, pus:world ? world.got.length : 0,
+  const c = {runs:save.runs, best:Math.max(save.best, world && !(run && run.daily) ? world.maxM : 0), dailies:save.daily.flights, streak:save.daily.maxStreak, zones:save.zonesSeen, combo:world ? world.maxCombo : 0, pus:world ? world.got.length : 0,
     codex:POWERUPS.filter(u => save.codex[u.id]).length, legend:save.codex.crane || save.codex.dragon, missions:save.missionsDone, sights:Object.keys(save.sightings).length, sightings:save.sightings,
     owned, planes:Object.values(owned).filter(Boolean).length, maxedPlane:Object.values(save.planes).some(pd => Object.values(pd.st).every(v => v >= ECON.STAT_MAX)),
     mastered:Object.values(save.planes).filter(pd => pd.mlv >= ECON.MASTERY_MAX).length, shot:save.st.shot, bombed:save.st.bombed, chain:save.st.chain,
@@ -171,9 +175,9 @@ function debugKey(e){
   if (!DEBUG || state !== 'fly') return false;
   const i = DBG_KEYS.indexOf(e.code);
   if (i >= 0 && !e.shiftKey){ const id = POWERUPS[i].id, p = world.plane; applyPU(world, id); world.events.push({type:'pu', id, x:p.x, y:p.y}); return true; }
-  if (e.shiftKey && /^Digit[1-7]$/.test(e.code)){ jumpToZone(+e.code.slice(5) - 1); return true; }
+  if (e.shiftKey && /^Digit[1-7]$/.test(e.code) && world.daily == null){ jumpToZone(+e.code.slice(5) - 1); return true; }
   if (e.code === 'KeyL'){ spawnPU(world, Math.random() < 0.5 ? 'crane' : 'dragon'); return true; }
-  if (e.code === 'KeyN'){ jumpToZone((world.zcur + 1) % ZONES.length); return true; }
+  if (e.code === 'KeyN' && world.daily == null){ jumpToZone((world.zcur + 1) % NORMAL_ZONES); return true; }
   if (e.code === 'KeyI'){ godMode = !godMode; toast(godMode ? 'INVINCIBLE' : 'MORTAL'); return true; }
   if (e.code === 'KeyM'){ spawnPU(world, null); return true; }
   return false;
@@ -209,6 +213,7 @@ function drawDebug(){
 // ---------- automated smoke test (?test) ----------
 let testRuns = 0;
 function testOver(){
+  if (run && run.daily){ if (testRuns < 50){ testRuns = 50; const d = save.daily; document.body.dataset.test = 'DAILY_OK m=' + world.maxM + ' coins=' + world.coinsRun + ' bank=' + save.coins + ' paid=' + (run.paidAmt || 0) + ' streak=' + d.streak + ' last=' + d.last + ' claimed=' + d.claimed + ' dayBest=' + d.dayBest + ' v=' + save.v + ' badges=' + Object.keys(save.badges).join(','); startRun(true); setTimeout(() => { onPress(); onRelease(); }, 900); } else if (testRuns === 50){ testRuns = 51; document.body.dataset.test2 = 'REPLAY m=' + world.maxM + ' bank=' + save.coins + ' paid=' + (run.paidAmt || 0) + ' rewarded=' + run.rewarded + ' dayBest=' + save.daily.dayBest; } return; }
   testRuns++;
   if (testRuns === 1){
     save.coins += 5000; save.stars += 100; openShop('upgrades'); hg.list.querySelector('[data-st="lift"]').click(); hg.list.querySelector('[data-up="magnet"]').click();
@@ -230,8 +235,15 @@ if (TEST){ const q = k => (location.search.match(new RegExp('[?&]' + k + '=([\\w
   if (q('pets')){ save.pets.eq = []; for (const id of q('pets').split(',')) if (PETS[id]){ save.pets.own[id] = {lv:5, xp:0}; save.pets.eq.push(id); } save.pets.slots = Math.max(1, save.pets.eq.length); }
   if (q('paint')){ save.cos.paint[q('paint')] = 1; PD().eq.paint = q('paint'); } if (q('trail')){ save.cos.trail[q('trail')] = 1; PD().eq.trail = q('trail'); } if (q('decal')){ save.cos.decal[q('decal')] = 1; PD().eq.decal = q('decal'); }
 }
+if (TEST){ const q = k => (location.search.match(new RegExp('[?&]' + k + '=([\\w-]+)')) || [])[1];   // ?streak=4 = flew the last 3 days; ?dailyused=1 = today's reward already claimed
+  if (q('streak')){ save.daily.last = shiftDay(todayStr(), -1); save.daily.streak = +q('streak') - 1; save.daily.claimed = true; save.daily.maxStreak = save.daily.streak; }
+  if (q('dailyused')){ dailyClaim(); save.daily.day = todayStr(); save.daily.dayBest = 1870; save.daily.best = 2210; }
+  refreshDailyBtn(); }
 if (TEST){ window.addEventListener('error', e => { document.body.dataset.err = (document.body.dataset.err || '') + ' ' + e.message; }); }
 if (TEST && /test=shop/.test(location.search)){ const tb = (location.search.match(/tab=(\w+)/) || [])[1]; if (/rich/.test(location.search)){ save.coins = 20000; save.stars = 300; save.pets.own.dragon = {lv:4, xp:10}; save.pets.own.owl = {lv:10, xp:0}; save.pets.eq = ['dragon']; } const ct = (location.search.match(/cos=(\w+)/) || [])[1]; if (ct) cosTab = ct; openShop(tb || 'planes'); }
+else if (TEST && /dtest=over/.test(location.search)){ startRun(true); run.rewarded = dailyAvailable(); if (run.rewarded) dailyClaim(); world.maxM = +(location.search.match(/[?&]m=(\d+)/) || [0, 2340])[1]; world.coinsRun = 148; run.nears = 9; endRun(); }
+else if (TEST && /dtest=title/.test(location.search)) {}   // stay on the title (menu screenshots)
+else if (TEST && /dtest=run/.test(location.search)) setTimeout(() => { startRun(true); setTimeout(() => { onPress(); onRelease(); }, 900); }, 300);
 else if (TEST && /test=over/.test(location.search)){ startRun(); world.maxM = 412; world.coinsRun = 9; run.hintT = 0; endRun(); show(el.newBest, true); }
 else if (TEST) setTimeout(() => { if (state === 'title') onPress(); onRelease(); }, 300);
 raf(t => { lastNow = t; frame(t); });

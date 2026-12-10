@@ -25,6 +25,7 @@
   <div class="tap">TAP TO FLY</div>
   <div class="sub" id="titleBest"></div>
   <div class="missions" id="tiMis"></div>
+  <button class="btn btn-daily" id="btnDaily"><span class="dt">DAILY FLIGHT<i class="nb">NEW</i></span><small id="dailySub"></small><span class="dsk" id="dailyStreak"></span></button>
   <div class="row"><button class="btn btn-sm btn-alt" id="btnShopT">HANGAR</button><button class="btn btn-sm" id="btnCodexT">CODEX</button></div>
 </div>
 
@@ -37,6 +38,14 @@
       <div><small>BEST</small><b id="ovBest">0m</b></div>
       <div><small>BANK</small><b id="ovBank">0</b></div>
       <div><small>STARS</small><b id="ovStars">0</b></div>
+    </div>
+    <div class="dly" id="ovDaily">
+      <div class="dly-head" id="odHead"></div>
+      <div class="dly-theme" id="odTheme"></div>
+      <div class="dly-rows" id="odRows"></div>
+      <div class="dly-streak" id="odStreak"></div>
+      <div class="dly-best" id="odBest"></div>
+      <div class="row"><button class="btn btn-sm btn-alt" id="btnDShare">SHARE RESULT</button><button class="btn btn-sm" id="btnDReplay">REPLAY DAILY</button></div>
     </div>
     <div class="prog" id="ovProg"></div>
     <div class="nudge" id="ovNudge"></div>
@@ -74,6 +83,7 @@
 <script src="js/game.js"></script>
 <script src="js/render.js"></script>
 <script src="js/shop.js"></script>
+<script src="js/daily.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

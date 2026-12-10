@@ -7,7 +7,7 @@ function makeRng(seed){ let s = (seed >>> 0) || 0x9e3779b9; return function(){ s
 
 // pd = this plane's save data {st:{launch,lift,speed,stall,dur}, ab:{cd,pow,u1,u2}}; acct = workshop {magnet,pudur}; pets = [{id,lv}]
 function buildStats(id, pd, acct, pets){
-  const P = PLANES[id] || PLANES.dart; pd = pd || {}; acct = acct || {}; pets = pets || [];
+  const P = PLANES[id] || (id === 'comet' ? DAILY.PLANE : PLANES.dart); pd = pd || {}; acct = acct || {}; pets = pets || [];   // (the Comet, for Daily Flight, is not a Hangar plane)
   const st = pd.st || {}, L = k => st[k] || 0, pet = {}; for (const q of pets) pet[q.id] = q.lv || 1;
   const lift = 1 + (pet.butterfly ? PETS.butterfly.k(pet.butterfly) : 0);
   return {
@@ -22,7 +22,7 @@ function buildStats(id, pd, acct, pets){
     coinMul: (P.coinMul || 1) * (1 + (pet.firefly ? PETS.firefly.k(pet.firefly) : 0)),
     comboMax: HAZ.COMBO_MAX + (pet.fox ? PETS.fox.k(pet.fox) : 0), comboWin: HAZ.COMBO_WINDOW + (pet.fox ? 0.08 * pet.fox : 0),
     owl: 1 + (pet.owl ? PETS.owl.k(pet.owl) : 0), puppy: pet.puppy ? PETS.puppy.k(pet.puppy) : 0,
-    magnet: acct.magnet ? 10 + acct.magnet * 9 : 0,
+    magnet: Math.max(acct.magnet ? 10 + acct.magnet * 9 : 0, P.magnet || 0),
     puDur: 1 + PU.DUR_PER_LV * (acct.pudur || 0),
     ab: abilityParams(P.ab, pd.ab), pets,
   };
@@ -30,13 +30,13 @@ function buildStats(id, pd, acct, pets){
 function launchSpeed(m, S){ return lerp(CFG.LAUNCH_MIN, CFG.LAUNCH_MAX, m) * S.launch * (m >= CFG.PERFECT ? CFG.PERFECT_BONUS : 1); }
 function makePlane(S){ return {x:CFG.LAUNCH_X, y:CFG.LAUNCH_ALT, v:0, a:CFG.LAUNCH_ANGLE, pitch:CFG.LAUNCH_ANGLE, stall:0, wvy:0, gust:0, inDraft:false, alive:true, stats:S, rel:0, inv:0, vcap:0}; }
 
-// opt: {legend:bool, legendKind:'crane'|'dragon', legendAt:seconds, noPU:bool}
+// opt: {legend:bool, legendKind:'crane'|'dragon', legendAt:seconds, noPU:bool, daily:ZONES index of the Daily Flight theme}
 function makeWorld(seed, S, opt){
   opt = opt || {};
   const pr = makeRng((seed ^ 0x5bd1e995) >>> 0);
   const wd = {rng:makeRng(seed), time:0, obs:[], coins:[], drafts:[], gusts:[], events:[], nextX:120, lastDraftX:-150, idc:1,
     plane:makePlane(S), coinsRun:0, nearMisses:0, maxM:0, lastMile:0, crashKind:'', scoreX:0,
-    prng:pr, zseq:[{z:0, lap:0}], zoneI:0, nearCombo:0, lastNear:-9, maxCombo:0, highT:0, cloudDone:false, forceSecret:!!opt.secret, pus:[], fx:{}, fxMax:{}, flags:{shield:false, belly:false}, wing:null, combo:0, comboT:0, rainAcc:0, got:[], noPU:!!opt.noPU,
+    prng:pr, zseq:[{z:opt.daily != null ? opt.daily : 0, lap:0}], daily:opt.daily != null ? opt.daily : null, showers:[], cometT:0, zoneI:0, nearCombo:0, lastNear:-9, maxCombo:0, highT:0, cloudDone:false, forceSecret:!!opt.secret, pus:[], fx:{}, fxMax:{}, flags:{shield:false, belly:false}, wing:null, combo:0, comboT:0, rainAcc:0, got:[], noPU:!!opt.noPU,
     puT:lerp(PU.FIRST_MIN, PU.FIRST_MAX, pr()),
     legendAt:opt.legend ? (opt.legendAt != null ? opt.legendAt : lerp(PU.LEGEND_MIN_T, PU.LEGEND_MAX_T, pr())) : -1, legendKind:opt.legendKind || '',
     ab:null, bullets:[], bombs:[], hover:0, burn:0, hyper:0, midas:0, flare:0, cloak:0, shadow:0, spin:0, hp:S.hp, puppy:S.puppy, coinFrac:0, kills:0, dirty:false,
@@ -214,6 +214,7 @@ function useAbility(wd){
     }
     case 'midas': wd.midas = A.dur; break;
     case 'flare': wd.flare = A.dur; p.inv = Math.max(p.inv, A.dur); break;
+    case 'comet': wd.hyper = A.dur; wd.cometT = A.dur; p.stall = 0; break;   // Daily Flight: hyperdrive-style boost + coin pull
   }
   wd.events.push(ev);
   return true;
@@ -222,7 +223,7 @@ function stepAbility(wd, dt){
   const p = wd.plane, S = p.stats, A = S.ab, st = wd.ab;
   if (A.regen > 0 && st.charges < st.max){ st.regenT += dt; if (st.regenT >= A.regen){ st.regenT = 0; st.charges++; wd.events.push({type:'charge', x:p.x, y:p.y}); } }
   if (st.gapT > 0) st.gapT -= dt;
-  for (const k of ['hover', 'burn', 'hyper', 'midas', 'flare', 'cloak', 'shadow', 'spin']) if (wd[k] > 0) wd[k] = Math.max(0, wd[k] - dt);
+  for (const k of ['hover', 'burn', 'hyper', 'midas', 'flare', 'cloak', 'shadow', 'spin', 'cometT']) if (wd[k] > 0) wd[k] = Math.max(0, wd[k] - dt);
   // pellets
   for (let i = wd.bullets.length - 1; i >= 0; i--){
     const q = wd.bullets[i]; q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt;
@@ -291,6 +292,13 @@ function spawnDraft(wd, x, r, d){
   wd.lastDraftX = x;
   return w;
 }
+// Daily Flight: a big arch of coins, and a cloud that rains coins when you fly under it
+function spawnCoinArch(wd, x, r){
+  const n = DAILY.ARCH_N, R = DAILY.ARCH_R, cy = 40 + r() * 110;
+  for (let i = 0; i < n; i++){ const a = Math.PI * (1 - i / (n - 1)); addCoin(wd, x + R + Math.cos(a) * R, cy + Math.sin(a) * R * 0.8); }
+  return R * 2 + 10;
+}
+function spawnShower(wd, x, r){ wd.showers.push({x, y:150 + r() * 50, done:false}); return 60; }
 function spawnCoinWave(wd, x, r){
   const n = 7, y0 = 50 + r() * 90, amp = 8 + r() * 14;
   for (let i = 0; i < n; i++) addCoin(wd, x + i * 15, y0 + Math.sin(i * 0.8) * amp);
@@ -299,6 +307,7 @@ function spawnCoinWave(wd, x, r){
 function zoneSlot(wd, x){
   const s = Math.max(0, Math.floor(x / CFG.PX_PER_M / ZONE.LEN_M));
   while (wd.zseq.length <= s){
+    if (wd.daily != null){ wd.zseq.push({z:wd.daily, lap:Math.floor(wd.zseq.length * ZONE.LEN_M / DAILY.LAP_M)}); continue; }   // Daily Flight: one theme, faster every DAILY.LAP_M
     const prev = wd.zseq[wd.zseq.length - 1]; let z, lap = prev.lap;
     if (prev.z === 5){ if (wd.plane.y > ZONE.SECRET_ALT || wd.forceSecret) z = 6; else { z = 0; lap++; } }
     else if (prev.z === 6){ z = 0; lap++; }
@@ -482,12 +491,14 @@ function spawnNext(wd){
     wd.nextX = x + spawnDraft(wd, x, r, d) + 30 + r() * 40; return;
   }
   if (x < CFG.SAFE_START){ wd.nextX = x + spawnCoinWave(wd, x, r) + 40; return; }
-  const safe = zs.lap === 0 && x < ZONE.SAFE_M * CFG.PX_PER_M, table = safe ? SAFE_TABLE : Z.table;
+  const safe = zs.lap === 0 && x < ZONE.SAFE_M * CFG.PX_PER_M, table = safe && !Z.daily ? SAFE_TABLE : Z.table;
   let sum = 0; const ks = Object.keys(table), ws = ks.map(k => { const w = table[k] * (k === 'coins' || k === 'gust' ? 1 : 1 + ZONE.HAZARD_RAMP * d); sum += w; return w; });
   let roll = r() * sum, kind = 'coins';
   for (let i = 0; i < ks.length; i++){ roll -= ws[i]; if (roll <= 0){ kind = ks[i]; break; } }
   let w, obstacle = true;
   if (kind === 'gust'){ w = spawnGust(wd, x, r, d); obstacle = false; }
+  else if (kind === 'arch'){ w = spawnCoinArch(wd, x, r); obstacle = false; }
+  else if (kind === 'shower'){ w = spawnShower(wd, x, r); obstacle = false; }
   else if (kind === 'coins'){ w = spawnCoinWave(wd, x, r); obstacle = false; }
   else w = SPAWN[kind](wd, x, r, d, spd);
   const gap = (lerp(CFG.GAP_EASY, CFG.GAP_HARD, d) + r() * lerp(CFG.GAP_RAND_EASY, CFG.GAP_RAND_HARD, d)) * (safe ? 1.3 : Z.gapMul) / (1 + ZONE.LAP_DENSITY * zs.lap);
@@ -564,6 +575,7 @@ function pruneWorld(wd, xMin){
   wd.drafts = wd.drafts.filter(d => d.x + d.w > xMin);
   wd.gusts = wd.gusts.filter(g => g.x + g.w > xMin);
   wd.pus = wd.pus.filter(u => !u.got && u.x > xMin);
+  wd.showers = wd.showers.filter(q => q.x > xMin - 120);
 }
 
 // ---------- physics ----------
@@ -645,6 +657,8 @@ function stepWorld(wd, dt, hold){
   stepAbility(wd, dt);
   for (const o of wd.obs) if (o.mover) moveObs(o, wd, dt);
   { const zi = Math.floor(p.x / CFG.PX_PER_M / ZONE.LEN_M), zs = zoneSlot(wd, p.x); wd.zcur = zs.z; if (zi !== wd.zoneI){ wd.zoneI = zi; wd.events.push({type:'zone', z:zs.z, lap:zs.lap, i:zi}); } }
+  // Daily Flight coin showers: flying past the cloud starts a short coin rain
+  for (const sh of wd.showers) if (!sh.done && p.x > sh.x){ sh.done = true; fx.rain = Math.max(fx.rain || 0, DAILY.SHOWER_T); wd.fxMax.rain = fx.rain; wd.events.push({type:'shower', x:sh.x, y:sh.y}); }
   // secret: stay above the top of the sky for a while to reveal a hidden coin cloud
   if (p.y > CFG.CEILING - 6) wd.highT += dt; else wd.highT = 0;
   if (!wd.cloudDone && wd.highT >= HAZ.COIN_CLOUD_T){
@@ -693,7 +707,7 @@ function stepWorld(wd, dt, hold){
   const mag = Math.max(p.stats.magnet, fx.magnet > 0 ? PU.MAGNET_R : 0, crane ? PU.CRANE_MAGNET : 0, dragon ? PU.DRAGON_MAGNET : 0);
   const comboMul = wd.nearCombo > 1 && wd.time - wd.lastNear < p.stats.comboWin ? Math.min(wd.nearCombo, p.stats.comboMax) : 1;
   const mul = (fx.double > 0 ? 2 : 1) * (crane ? PU.CRANE_COINS : 1) * comboMul, w = wd.wing; wd.coinMulNow = mul;
-  const mag2 = Math.max(mag, wd.hover > 0 && p.stats.ab.u1 ? 18 * p.stats.ab.u1 : 0, wd.flare > 0 && p.stats.ab.u1 ? 20 + 12 * p.stats.ab.u1 : 0), reach = Math.max(60, mag2 + 12);
+  const mag2 = Math.max(mag, wd.hover > 0 && p.stats.ab.u1 ? 18 * p.stats.ab.u1 : 0, wd.flare > 0 && p.stats.ab.u1 ? 20 + 12 * p.stats.ab.u1 : 0, wd.cometT > 0 ? ABILITIES.comet.mag : 0), reach = Math.max(60, mag2 + 12);
   for (const c of wd.coins){
     if (c.got) continue;
     if (c.phys){ c.vy -= c.g * dt; c.vx *= Math.exp(-1.2 * dt); c.x += c.vx * dt; c.y += c.vy * dt; if (c.y < 2){ c.got = true; continue; } }

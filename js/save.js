@@ -3,8 +3,11 @@
 'use strict';
 const SAVE_KEY = 'paperplane.save';          // current key (holds {v:SAVE_VERSION, ...})
 const SAVE_KEY_V1 = 'paperplane.save.v1';    // the original save — left untouched as a backup
-const SAVE_VERSION = 2;
+const SAVE_VERSION = 3;   // 3: added Daily Flight (save.daily)
 
+// Daily Flight. last = date (YYYY-MM-DD, local) of the last rewarded flight; claimed = that day's reward is used up;
+// best = best daily distance ever; day/dayBest = today's best (replays count); flights = rewarded flights ever.
+function freshDaily(){ return {last:'', claimed:false, streak:0, maxStreak:0, best:0, day:'', dayBest:0, flights:0}; }
 function freshPlane(id){ return {own:false, st:{launch:0, lift:0, speed:0, stall:0, dur:0}, ab:{cd:0, pow:0, u1:0, u2:0}, mxp:0, mlv:0, eq:{paint:'paper', trail:'paper', decal:'none', crash:'crumple'}}; }
 function freshSave(){
   const planes = {}; for (const id of PLANE_ORDER) planes[id] = freshPlane(id);
@@ -14,7 +17,7 @@ function freshSave(){
     cos:{paint:{paper:1}, trail:{paper:1}, decal:{none:1}, crash:{crumple:1}},
     pets:{own:{}, eq:[], slots:1},
     xp:0, lvl:1, codex:{}, sightings:{}, badges:{}, missions:null, missionsDone:0, zonesSeen:{},
-    st:{shot:0, bombed:0, chain:0, kills:0, dist:0, abilities:0}};
+    st:{shot:0, bombed:0, chain:0, kills:0, dist:0, abilities:0}, daily:freshDaily()};
 }
 const num = (v, d) => (typeof v === 'number' && isFinite(v)) ? Math.max(0, Math.floor(v)) : d;
 // version 1 -> 2: global upgrades became per-plane (old levels x2 on every owned plane, since there are now 10 smaller steps),
@@ -40,6 +43,7 @@ function loadSave(){
   if (!o){ try { const v1 = JSON.parse(localStorage.getItem(SAVE_KEY_V1) || 'null'); if (v1 && typeof v1 === 'object') return migrateV1(v1); } catch (e) {} return freshSave(); }
   if (!o || typeof o !== 'object') return freshSave();
   if (!o.v || o.v < 2) return migrateV1(o);
+  if (o.v < SAVE_VERSION){ try { if (!localStorage.getItem(SAVE_KEY + '.v' + o.v)) localStorage.setItem(SAVE_KEY + '.v' + o.v, JSON.stringify(o)); } catch (e) {} }   // keep the old save as a backup before upgrading
   const s = freshSave();
   for (const k of ['best', 'coins', 'stars', 'runs', 'noLegend', 'missionsDone', 'xp']) s[k] = num(o[k], s[k]);
   s.lvl = Math.max(1, num(o.lvl, 1));
@@ -58,6 +62,13 @@ function loadSave(){
   if (o.sightings) for (const q in o.sightings) if (o.sightings[q]) s.sightings[q] = Math.max(1, num(o.sightings[q], 1));
   if (Array.isArray(o.missions)) s.missions = o.missions.filter(m => m && MISSION_T[m.t] && typeof m.n === 'number').slice(0, 3);
   if (o.st) for (const k in s.st) s.st[k] = num(o.st[k], 0);
+  // version 2 -> 3: no daily data yet, so freshDaily() stays as is
+  const dl = o.daily, isDay = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v);
+  if (dl && typeof dl === 'object'){
+    for (const k of ['streak', 'maxStreak', 'best', 'dayBest', 'flights']) s.daily[k] = num(dl[k], 0);
+    if (isDay(dl.last)) s.daily.last = dl.last; if (isDay(dl.day)) s.daily.day = dl.day;
+    s.daily.claimed = !!dl.claimed && !!s.daily.last;
+  }
   return s;
 }
 const save = loadSave();

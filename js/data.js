@@ -120,7 +120,20 @@ const ZONES = [
   {id:'storm',     name:'STORM FRONT',      phase:2.45, gapMul:1.0, speed:1.05, gust:1.8, table:{thrower:3, stormcloud:20, crows:16, tower:10, turbine:8, geese:8, gust:24, coins:10}},
   {id:'night',     name:'NIGHT SKY',        phase:3.0,  gapMul:1.6, speed:1.25, gust:1.0, table:{thrower:2, balloon:12, drone:8, pigeons:8, crows:6, tower:10, gust:10, coins:20}},
   {id:'space',     name:'UPPER ATMOSPHERE', phase:3.0,  gapMul:1.3, speed:1.15, gust:0.6, secret:true, table:{satellite:34, balloon:5, gust:8, coins:24}},
+  // ---- Daily Flight themes (never part of a normal run; DAILY.THEMES picks one per weekday). sky = 7 palette colours, top to bottom.
+  //      arch = a big arch of coins, shower = a cloud that rains coins for DAILY.SHOWER_T seconds.
+  {id:'d_coast',  name:'GOLDEN HOUR COAST', phase:1.0, daily:true, gapMul:1.25, speed:1.0, gust:1.0, sky:[5, 6, 8, 9, 10, 10, 11],
+    table:{coins:15, arch:7, shower:3, seagulls:12, sailboat:9, rock:5, lighthouse:4, balloon:6, kite:5, gust:10}},
+  {id:'d_neon',   name:'NEON CITY NIGHT',   phase:3.0, daily:true, gapMul:1.25, speed:1.0, gust:1.0, sky:[0, 1, 1, 2, 3, 4, 5],
+    table:{coins:14, arch:7, shower:3, tower:16, drone:10, billboard:8, heli:5, pigeons:6, gust:8}},
+  {id:'d_aurora', name:'AURORA MOUNTAINS',  phase:3.0, daily:true, gapMul:1.25, speed:1.0, gust:1.2, sky:[0, 23, 23, 15, 1, 2, 3],
+    table:{coins:14, arch:7, shower:3, pine:14, turbine:6, geese:10, eagle:6, balloon:6, gust:14}},
+  {id:'d_clouds', name:'CLOUD KINGDOM',     phase:0.0, daily:true, gapMul:1.25, speed:1.0, gust:1.0, sky:[20, 20, 21, 21, 19, 11, 11],
+    table:{coins:16, arch:8, shower:3, balloon:12, geese:10, pigeons:10, eagle:5, gust:14}},
+  {id:'d_storm',  name:'STORM CHASE',       phase:2.0, daily:true, gapMul:1.25, speed:1.0, gust:1.4, sky:[2, 3, 3, 15, 23, 16, 14],
+    table:{coins:14, arch:6, shower:4, stormcloud:12, crows:10, turbine:6, tower:6, geese:6, gust:22}},
 ];
+const NORMAL_ZONES = 7;    // ZONES[0..6] are the normal run; the rest are Daily Flight themes
 // hazard-light warmup table (first ZONE.SAFE_M meters)
 const SAFE_TABLE = {house:20, tree:22, pigeons:14, kite:6, gust:10, coins:28};
 // ---- hazard tuning ----
@@ -241,6 +254,7 @@ const ABILITIES = {
             ups:[{id:'cd', stat:'regen', k:-0.08, name:'COOLDOWN', desc:'-8% cooldown'}, {id:'pow', stat:'dur', k:0.12, name:'MORE FUEL', desc:'+12% burst time'}, {id:'u1', name:'SONIC BOOM', desc:'Blast birds away on ignition'}]},
   midas:   {name:'MIDAS TOUCH',    desc:'Near-missed obstacles turn into coins.',      charges:1,  regen:22, gap:0.3, dur:4,    pow:3,
             ups:[{id:'cd', stat:'regen', k:-0.08, name:'COOLDOWN', desc:'-8% cooldown'}, {id:'pow', stat:'dur', k:0.12, name:'LONGER TOUCH', desc:'+12% duration'}, {id:'u1', name:'GOLD RUSH', desc:'+1 coin per golden obstacle'}]},
+  comet:   {name:'COMET DASH',     desc:'A long boost that pulls in every coin nearby.', charges:2, regen:12, gap:0.4, dur:2.6, pow:250, mag:85, ups:[]},   // Daily Flight only (mag = coin pull radius, px)
   flare:   {name:'SOLAR FLARE',    desc:'Blaze through anything for a moment.',        charges:1,  regen:18, gap:0.3, dur:1.6,  pow:0,
             ups:[{id:'cd', stat:'regen', k:-0.08, name:'COOLDOWN', desc:'-8% cooldown'}, {id:'pow', stat:'dur', k:0.1, name:'LONGER FLARE', desc:'+10% duration'}, {id:'u1', name:'SUN MAGNET', desc:'Pull coins during the flare'}]},
 };
@@ -414,9 +428,31 @@ const BADGES = [
   {id:'cos20',    ic:'rain',     stars:6,  name:'FASHION PILOT',  desc:'Own 20 cosmetics.',                  test:c => c.cos >= 20},
   {id:'lvl25',    ic:'magnet',   stars:6,  name:'VETERAN',        desc:'Reach player level 25.',             test:c => c.level >= 25},
   {id:'lvl50',    ic:'dragon',   stars:12, name:'LEGEND',         desc:'Reach player level 50.',             test:c => c.level >= 50},
+  {id:'daily1',   ic:'tailwind', stars:3,  name:'DAY TRIPPER',    desc:'Fly your first Daily Flight.',       test:c => c.dailies >= 1},
+  {id:'streak7',  ic:'rocket',   stars:8,  name:'ON FIRE',        desc:'Reach a 7-day Daily streak.',        test:c => c.streak >= 7},
+  {id:'streak30', ic:'crane',    stars:20, name:'COMET CHASER',   desc:'Reach a 30-day Daily streak.',       test:c => c.streak >= 30},
   {id:'golden',   ic:'rain',     stars:5,  name:'MIDAS',          desc:'Catch the Golden Pigeon.',           test:c => c.sightings.golden, secret:true},
   {id:'k1000',    ic:'dragon',   stars:6,  name:'ONE THOUSAND',   desc:'Fly 1000m in one run.',              test:c => c.best >= 1000, secret:true},
   {id:'space',    ic:'belly',    stars:8,  name:'ABOVE IT ALL',   desc:'Reach the Upper Atmosphere.',        test:c => c.zones.space, secret:true},
   {id:'goldplane',ic:'crane',    stars:15, name:'GOLD STANDARD',  desc:'Own the Golden Plane.',              test:c => c.owned.golden, secret:true},
   {id:'secret',   ic:'updraft',  stars:5,  name:'SUN WORSHIPPER', desc:'Find the secret plane.',             test:c => c.owned.solar, secret:true},
 ];
+
+// =====================================================================================
+//  DAILY FLIGHT — once a day, everyone gets the same seeded course and flies the Comet.
+//  Days reset at local midnight. Only the first flight of the day pays out; replays are for fun (and the daily best).
+// =====================================================================================
+const DAILY = {
+  THEMES: ['d_clouds', 'd_coast', 'd_neon', 'd_aurora', 'd_storm', 'd_neon', 'd_coast'],   // by weekday, Sunday first (ids from ZONES)
+  LAP_M: 1600,             // every this many meters the course speeds up and tightens (like a normal-run lap)
+  LEGEND: 0.15,            // chance the day's course has a legendary power-up (same for everyone that day)
+  SHOWER_T: 4,             // seconds of coin rain from a shower cloud
+  ARCH_N: 13, ARCH_R: 36,  // coins per arch, arch radius (px)
+  // payout = (BASE + meters x PER_M + coins collected x COIN_MUL) x MUL x (1 + streak bonus), rounded, capped at CAP
+  BASE: 10, PER_M: 0.02, COIN_MUL: 1, MUL: 1.25, CAP: 600,
+  STREAK_STEP: 0.10,       // +10% per day of streak...
+  STREAK_CAP: 7,           // ...counting at most 7 days (+70%)
+  // the Comet: free, fixed stats, can't be upgraded, never in the Hangar
+  PLANE: {name:'COMET', ab:'comet', desc:'Daily Flight only.', drag:0.75, grav:0.8, turn:1.25, pitch:1.2, stall:0.7, launch:1.25, vmax:1.15, wobble:0, hp:2, magnet:24, upBase:0, abBase:0},   // hp 2 = survives one hit; magnet = always-on coin pull (px)
+};
+const dailyPayout = (m, coins, streak) => Math.min(DAILY.CAP, Math.round((DAILY.BASE + m * DAILY.PER_M + coins * DAILY.COIN_MUL) * DAILY.MUL * (1 + DAILY.STREAK_STEP * Math.min(streak, DAILY.STREAK_CAP))));

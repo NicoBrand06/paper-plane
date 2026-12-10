@@ -127,6 +127,7 @@ function renderSky(ph){
   return c;
 }
 function buildSky(){
+  for (const k in dailySkies) delete dailySkies[k];   // sized to the screen: rebuild after a resize
   skyC = [0, 1, 2, 3].map(renderSky); skyMix = mk(W + 1, H + 1); skyTmp = mk(W + 1, H + 1); skyKey = '';
   skyDragon = renderSky(SKY_DRAGON); skyDr = mk(W + 1, H + 1); skyStorm = renderSky(SKY_STORM); skySpace = renderSky(SKY_SPACE); skyO1 = mk(W + 1, H + 1); skyO2 = mk(W + 1, H + 1);
   if (!maskPats.length) for (let k = 0; k <= 16; k++){ const c = mk(4, 4), x = c.getContext('2d'); x.fillStyle = '#000'; for (let i = 0; i < 16; i++) if (BAYER[i] < k) x.fillRect(i & 3, i >> 2, 1, 1); maskPats.push(b.createPattern(c, 'repeat')); }
@@ -150,8 +151,12 @@ function mixSky(base, over, k, dst, bkey){
   tt.globalCompositeOperation = 'destination-in'; tt.fillStyle = maskPats[q]; tt.fillRect(0, 0, W + 1, H + 1); tt.globalCompositeOperation = 'source-over';
   const m = dst.getContext('2d'); m.drawImage(base, 0, 0); m.drawImage(skyTmp, 0, 0); return dst;
 }
+// Daily Flight themes paint their own sky (ZONES[].sky)
+const dailySkies = {};
+const dailyZone = () => (typeof world !== 'undefined' && world && world.daily != null && state !== 'title') ? ZONES[world.daily] : null;
 function finalSky(){
-  let sky = getSky(), key = phA + ',' + phK;
+  const dz = dailyZone();
+  let sky = dz ? (dailySkies[dz.id] || (dailySkies[dz.id] = renderSky(dz.sky))) : getSky(), key = dz ? dz.id : phA + ',' + phK;
   if (stormK > 0.03){ sky = mixSky(sky, skyStorm, stormK, skyO1, key); key += 's' + Math.round(stormK * 16); }
   if (spaceK > 0.03){ sky = mixSky(sky, skySpace, spaceK, skyO2, key); key += 'p' + Math.round(spaceK * 16); }
   if (dragonK > 0.03) sky = mixSky(sky, skyDragon, dragonK, skyDr, key);
@@ -309,6 +314,61 @@ function drawForestLake(x, Lh){
   for (let px = 0; px < LP; px += 5){ if (px > 590 && px < 770) continue; pine(x, px + Math.floor(hash(px) * 4), base - 2, 10 + Math.floor(hash(px * 3) * 12), hash(px * 7) < 0.5 ? col : col2); }
   x.fillStyle = C([20, 8, 4, 1]); x.fillRect(600, base - 3, 160, 6); x.fillStyle = C([21, 9, 5, 2]); for (let i = 0; i < 12; i++) x.fillRect(606 + Math.floor(hash(i + 50) * 140), base - 2 + (i & 1), 4, 1);
 }
+// ---------- Daily Flight theme strips (fixed time of day, so plain palette colours) ----------
+function palm(x, px, by, h, lean){
+  x.fillStyle = PAL[4]; for (let i = 0; i < h; i++) x.fillRect(px + Math.round(lean * i * i / (h * h) * 6), by - i, 2, 1);
+  const tx = px + lean * 6 + 1, ty = by - h; x.fillStyle = PAL[3];
+  for (let k = 0; k < 9; k++){ const dy = Math.round(k * k / 12); x.fillRect(tx + k, ty + dy, 2, 1); x.fillRect(tx - k - 1, ty + dy, 2, 1); }
+  for (let k = 0; k < 5; k++){ x.fillRect(tx + k, ty - 2 + Math.round(k * k / 6), 1, 1); x.fillRect(tx - k, ty - 2 + Math.round(k * k / 6), 1, 1); }
+}
+function drawPalmBeach(x, Lh){
+  drawBeach(x, Lh); const base = Lh - 20;
+  for (let i = 0; i < 16; i++){ const px = Math.floor(hash(i * 17 + 3) * (LP - 30)) + 10; if (px > 690 && px < 740) continue; palm(x, px, base - 1, 18 + Math.floor(hash(i * 5 + 1) * 16), hash(i * 9 + 2) < 0.5 ? -1 : 1); }
+}
+function drawNeonMid(x, Lh){
+  const base = Lh - 20; let px = 0, n = 0;
+  while (px < LP){
+    let w = 16 + Math.floor(hash(n * 5 + 1) * 22); if (px + w > LP) w = LP - px;
+    const h = 26 + Math.floor(hash(n * 5 + 2) * 50), top = base - h, nc = [7, 18, 14, 22, 10][n % 5];
+    x.fillStyle = PAL[n & 1 ? 1 : 2]; x.fillRect(px, top, w - 3, h + 20);
+    x.fillStyle = PAL[nc]; x.fillRect(px, top, w - 3, 1);
+    if (hash(n * 5 + 3) < 0.55){ const sh = Math.min(h - 10, 22); x.fillRect(px + 2, top + 5, 2, sh); x.fillStyle = PAL[0]; for (let k = top + 7; k < top + 5 + sh; k += 4) x.fillRect(px + 2, k, 2, 1); }
+    for (let yy = top + 4; yy < base - 2; yy += 5) for (let xx = px + 6; xx < px + w - 6; xx += 4) if (hash(xx * 13 + yy * 7) < 0.3){ x.fillStyle = PAL[hash(xx + yy) < 0.5 ? 14 : 20]; x.fillRect(xx, yy, 2, 1); }
+    px += w; n++;
+  }
+}
+function cloudMound(x, cx, by, r, top, shade){ x.fillStyle = shade; discCtx(x, cx, by + 2, r); discCtx(x, cx - r, by + 4, Math.round(r * 0.7)); discCtx(x, cx + r, by + 4, Math.round(r * 0.75)); x.fillStyle = top; discCtx(x, cx, by, r); discCtx(x, cx - r, by + 2, Math.round(r * 0.7)); discCtx(x, cx + r, by + 2, Math.round(r * 0.75)); }
+function drawCloudBank(x, Lh){
+  const base = Lh - 20;
+  // a rainbow, low over the clouds
+  for (const rx of [260, 800]) for (let r = 0; r < 6; r++){ x.fillStyle = PAL[[22, 9, 10, 17, 20, 14][r]]; for (let a = 0; a <= 64; a++){ const an = Math.PI * a / 64, R = 70 - r * 2; x.fillRect(rx + Math.round(Math.cos(an) * R), base - 10 - Math.round(Math.sin(an) * R * 0.75), 2, 2); } }
+  for (let i = 0; i < 26; i++) cloudMound(x, Math.floor(hash(i * 7 + 1) * LP), base - 6 - Math.floor(hash(i * 3) * 18), 9 + Math.floor(hash(i * 5) * 10), PAL[21], PAL[20]);
+  x.fillStyle = PAL[21]; x.fillRect(0, base, LP, Lh);
+}
+function drawCastles(x, Lh){
+  const base = Lh - 20;
+  for (let i = 0; i < 5; i++){
+    const cx = 90 + i * 200 + Math.floor(hash(i * 11) * 60), cy = base - 30 - Math.floor(hash(i * 13) * 22);
+    x.fillStyle = PAL[13]; for (let k = 0; k < 14; k++) x.fillRect(cx - 14 + k, cy + 6, 2, Math.max(1, 12 - Math.abs(k - 7) * 2));   // rock underneath the island
+    cloudMound(x, cx, cy + 4, 8, PAL[11], PAL[21]);
+    x.fillStyle = PAL[14]; const tw = [[-9, 10], [-3, 16], [4, 12], [9, 8]];
+    for (const [dx, h] of tw){ x.fillRect(cx + dx, cy - h, 4, h); x.fillRect(cx + dx, cy - h - 2, 1, 2); x.fillRect(cx + dx + 3, cy - h - 2, 1, 2); }
+    x.fillStyle = PAL[3]; x.fillRect(cx - 2, cy - 22, 1, 6); x.fillStyle = PAL[22]; x.fillRect(cx - 1, cy - 22, 3, 2);   // flag
+    x.fillStyle = PAL[10]; for (const [dx, h] of tw) x.fillRect(cx + dx + 1, cy - h + 3, 1, 2);
+  }
+}
+function drawCloudFloor(x, Lh){
+  const base = Lh - 20;
+  for (let i = 0; i < 60; i++) cloudMound(x, Math.floor(hash(i * 5 + 7) * LP), base - 2 - Math.floor(hash(i * 11) * 8), 6 + Math.floor(hash(i * 3 + 1) * 7), PAL[11], PAL[12]);
+  x.fillStyle = PAL[11]; x.fillRect(0, base + 2, LP, Lh);
+}
+function drawFarm(x, Lh){
+  const base = Lh - 20;
+  x.fillStyle = PAL[15]; x.fillRect(0, base - 3, LP, Lh);
+  x.fillStyle = PAL[23]; for (let i = 0; i < LP; i += 7){ x.fillRect(i, base - 7, 1, 4); } x.fillRect(0, base - 6, LP, 1);   // fence
+  for (const bx of [150, 520, 860]){ x.fillStyle = PAL[22]; x.fillRect(bx, base - 16, 18, 13); x.fillStyle = PAL[4]; for (let k = 0; k < 6; k++) x.fillRect(bx - 1 + k, base - 17 - k, 20 - 2 * k, 1); x.fillStyle = PAL[0]; x.fillRect(bx + 7, base - 10, 4, 7); }
+  for (const wx of [330, 700]){ x.fillStyle = PAL[2]; x.fillRect(wx, base - 30, 1, 27); x.fillRect(wx - 3, base - 6, 7, 3); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let k = 1; k < 6; k++) x.fillRect(wx + dx * k, base - 30 + dy * k, 1, 1); }
+}
 const ZL = {
   suburbs:   [{f:0.12, h:130, d:drawMountains}, {f:0.28, h:90, d:(x, Lh) => bigPOn() ? drawHillsP(x, Lh) : drawHills(x, Lh)}, {f:0.5, h:90, d:drawHouses}],
   coast:     [{f:0.12, h:130, d:drawSea}, {f:0.28, h:90, d:drawDunes}, {f:0.5, h:90, d:drawBeach}],
@@ -317,6 +377,11 @@ const ZL = {
   storm:     [{f:0.12, h:130, d:drawMountains}, {f:0.28, h:90, d:drawHills}, {f:0.5, h:90, d:drawCity}],
   night:     [{f:0.12, h:130, d:drawMountains}, {f:0.28, h:90, d:drawHills}, {f:0.5, h:90, d:drawCity}],
   space:     [],
+  d_coast:   [{f:0.12, h:130, d:drawSea}, {f:0.28, h:90, d:drawDunes}, {f:0.5, h:90, d:drawPalmBeach}],
+  d_neon:    [{f:0.12, h:130, d:drawSkylineFar}, {f:0.28, h:90, d:drawNeonMid}, {f:0.5, h:90, d:drawCity}],
+  d_aurora:  [{f:0.12, h:150, d:drawMountainsBig}, {f:0.28, h:90, d:drawPineHills}, {f:0.5, h:90, d:drawForestLake}],
+  d_clouds:  [{f:0.12, h:130, d:drawCloudBank}, {f:0.28, h:90, d:drawCastles}, {f:0.5, h:90, d:drawCloudFloor}],
+  d_storm:   [{f:0.12, h:130, d:drawMountains}, {f:0.28, h:90, d:drawHills}, {f:0.5, h:90, d:drawFarm}],
 };
 const LF = [0.12, 0.28, 0.5], stripCache = {};
 function strip(zid, li){
@@ -360,6 +425,14 @@ function groundGrass(a, e, gy, dark){
   for (let wx = Math.floor((a + ix) / 3) * 3; wx < e + ix; wx += 3){ const hh = hash(wx | 0); if (hh < 0.35) b.fillRect(wx - ix, gy + 4 + Math.floor(hh * 20), 1 + (hh < 0.1 ? 1 : 0), 1); }
 }
 const GROUND = {
+  d_storm:(a, e, gy) => groundGrass(a, e, gy, true),
+  d_aurora:(a, e, gy) => { groundGrass(a, e, gy, true); b.fillStyle = PAL[21]; b.fillRect(a, gy, e - a, 2); b.fillStyle = PAL[11]; for (let wx = Math.floor((a + ix) / 5) * 5; wx < e + ix; wx += 5){ const h = hash(wx * 3 | 0); if (h < 0.4) b.fillRect(wx - ix, gy + 2, 2 + (h < 0.15 ? 2 : 0), 1); } },
+  d_neon:(a, e, gy, t) => { GROUND.downtown(a, e, gy); b.fillStyle = PAL[((t * 2) | 0) & 1 ? 7 : 14]; b.fillRect(a, gy, e - a, 1); },
+  d_coast:(a, e, gy, t) => GROUND.coast(a, e, gy, t),
+  d_clouds:(a, e, gy) => {
+    b.fillStyle = PAL[21]; b.fillRect(a, gy, e - a, H + 2 - gy); b.fillStyle = PAL[11];
+    for (let wx = Math.floor((a + ix) / 8) * 8 - 8; wx < e + ix + 8; wx += 8){ const r = 3 + Math.floor(hash(wx | 0) * 3), x = wx - ix; if (x + r < a || x - r > e) continue; b.save(); b.beginPath(); b.rect(a, 0, e - a, H + 1); b.clip(); disc(x, gy + 1, r); b.restore(); }
+  },
   suburbs:(a, e, gy) => groundGrass(a, e, gy),
   night:(a, e, gy) => groundGrass(a, e, gy),
   storm:(a, e, gy) => groundGrass(a, e, gy, true),
@@ -431,7 +504,8 @@ function drawAmbient(t, dt){
     if (zc === 'night'){ for (let band = 0; band < 3; band++){ b.fillStyle = dpat([18, 19, 14][band], 3 + band); for (let x = 0; x < W + 1; x += 2){ const y = Math.round(18 + band * 7 + Math.sin(x * 0.03 + t * 0.6 + band) * 8 + Math.sin(x * 0.011 - t * 0.3) * 6); b.fillRect(x, y, 2, 10 - band * 2); } } }
     shootT -= dt; if (shootT <= 0){ shootT = 2.5 + Math.random() * 4; ambFx.push({shoot:true, x:W * (0.3 + Math.random() * 0.7), y:5 + Math.random() * 40, t:0}); }
   }
-  if (zc === 'storm'){ boltT -= dt; if (boltT <= 0){ boltT = 1.5 + Math.random() * 3; ambFx.push({bolt:true, x:Math.random() * W, t:0}); } }
+  if (zc.startsWith('d_')) drawDailyAmbient(t, dt, zc, nb, mb, fb);
+  if (zc === 'storm' || zc === 'd_storm'){ boltT -= dt; if (boltT <= 0){ boltT = 1.5 + Math.random() * 3; ambFx.push({bolt:true, x:Math.random() * W, t:0}); } }
   for (let i = ambFx.length - 1; i >= 0; i--){
     const q = ambFx[i]; q.t += dt;
     if (q.shoot){ if (q.t > 0.6){ ambFx.splice(i, 1); continue; } const x = q.x - q.t * 160, y = q.y + q.t * 60; b.fillStyle = PAL[11]; b.fillRect(Math.round(x), Math.round(y), 2, 1); b.fillStyle = PAL[13]; for (let k = 1; k < 6; k++) b.fillRect(Math.round(x + k * 3), Math.round(y - k * 1.1), 1, 1); continue; }
@@ -440,11 +514,34 @@ function drawAmbient(t, dt){
     const r = q.t * 26; b.fillStyle = PAL[q.c]; for (let k = 0; k < 14; k++){ const a = k / 14 * 6.283; if (q.t > 1 && (k + ((q.t * 20) | 0)) & 1) continue; b.fillRect(Math.round(q.x + Math.cos(a) * r), Math.round(q.y + Math.sin(a) * r + q.t * q.t * 6), 1, 1); }
   }
 }
+// Daily Flight theme decorations (background only, never collide)
+function drawDailyAmbient(t, dt, zc, nb, mb, fb){
+  if (zc === 'd_coast'){   // sun glitter on the water + sailboats (the sun itself is the normal sky sun)
+    const sx = Math.round(W * 0.72); b.fillStyle = PAL[10]; for (let k = 0; k < 8; k++){ const w = 22 - k * 2; if ((((t * 3) | 0) + k) % 3 === 0) continue; b.fillRect(sx - (w >> 1) + Math.round(Math.sin(t * 2 + k) * 2), fb - 50 + k * 2, w, 1); }
+    for (let i = 0; i < 3; i++){ const x = Math.round(wrapX(hash(i * 5 + 40) * 800 + 6 * t, 0.12, W + 60)), y = fb - 30 + i * 5; b.fillStyle = PAL[4]; b.fillRect(x - 3, y, 8, 1); b.fillStyle = PAL[11]; for (let k = 0; k < 5; k++) b.fillRect(x + 1, y - 1 - k, Math.max(1, 3 - (k >> 1)), 1); }
+  }
+  if (zc === 'd_neon'){   // sweeping searchlights + blinking rooftop lights
+    for (let i = 0; i < 3; i++){ const bx = Math.round(wrapX(200 + i * 330, 0.28, LP)), a = -Math.PI / 2 + Math.sin(t * 0.7 + i * 2) * 0.55; b.fillStyle = dpat([20, 14, 7][i], 3);
+      for (let r = 6; r < 160; r += 2){ const w = 2 + Math.round(r * 0.16); b.fillRect(bx + Math.round(Math.cos(a) * r) - (w >> 1), mb - 40 + Math.round(Math.sin(a) * r), w, 2); } }
+    for (let i = 0; i < 8; i++){ const x = Math.round(wrapX(hash(i * 31) * 900, 0.28, W + 60)); if ((((t * 2) | 0) + i) & 1) continue; b.fillStyle = PAL[22]; b.fillRect(x, mb - 60 - Math.floor(hash(i * 7) * 30), 1, 1); }
+  }
+  if (zc === 'd_aurora'){   // aurora curtains
+    for (let band = 0; band < 4; band++){ b.fillStyle = dpat([18, 17, 19, 14][band], band === 3 ? 3 : 6 - band);
+      for (let x = 0; x < W + 1; x += 2){ const y = Math.round(10 + band * 8 + Math.sin(x * 0.025 + t * 0.5 + band) * 10 + Math.sin(x * 0.009 - t * 0.25) * 8), h = 14 - band * 2 + Math.round(Math.sin(x * 0.1 + t * 2 + band) * 4); b.fillRect(x, y, 2, Math.max(2, h)); } }
+  }
+  if (zc === 'd_clouds'){   // little drifting cloud puffs in front of the castles
+    for (let i = 0; i < 5; i++){ const x = Math.round(wrapX(hash(i * 9 + 3) * 900 - t * (6 + i * 2), 0.4, W + 60)), y = mb - 50 - Math.floor(hash(i * 4) * 30); b.fillStyle = PAL[11]; disc(x, y, 3); disc(x + 4, y + 1, 2); disc(x - 4, y + 1, 2); }
+  }
+  if (zc === 'd_storm'){   // twisters on the horizon
+    for (let i = 0; i < 2; i++){ const tx = Math.round(wrapX(300 + i * 500, 0.12, LP)), by = fb - 20; if (tx < -40 || tx > W + 40) continue; b.fillStyle = dpat(3, 9);
+      for (let k = 0; k < 46; k++){ const w = 2 + Math.round(k * k / 100), x = tx + Math.round(Math.sin(t * 2 + k * 0.15 + i) * (k * 0.12)); b.fillRect(x - (w >> 1), by - k, w, 1); } }
+  }
+}
 // weather overlays (screen space, in front of the background, behind hazards)
 let snow = [];
 function drawWeather(t, zc){
   if (zc === 'space') return;
-  const rain = zc === 'storm' || (run && run.weather === 'rain' && zc !== 'night');
+  const rain = zc === 'storm' || zc === 'd_storm' || (run && run.weather === 'rain' && zc !== 'night');
   if (rain){ b.fillStyle = C([20, 20, 14, 14]); for (let i = 0; i < 70; i++){ const x = Math.round((hash(i) * (W + 40) - t * 60 + i * 13) % (W + 40) + W + 40) % (W + 40) - 20, y = Math.round((hash(i * 3) * H + t * 220) % (H + 10)); b.fillRect(x, y, 1, 3); b.fillRect(x - 1, y + 3, 1, 1); } }
   if (SEASON === 'dec'){ b.fillStyle = PAL[11]; for (let i = 0; i < 50; i++){ const x = Math.round(((hash(i * 5) * W + Math.sin(t + i) * 8 - rcX * 0.6) % (W + 1) + W + 1) % (W + 1)), y = Math.round((hash(i * 7) * H + t * (12 + hash(i) * 10)) % (H + 2)); b.fillRect(x, y, 1, 1); } }
   if (run && run.weather === 'fog' && zc !== 'night'){ b.fillStyle = dpat(12, 5); const y = Math.round(H * 0.55 + Math.sin(t * 0.2) * 12); b.fillRect(0, y, W + 1, 18); b.fillStyle = dpat(12, 3); b.fillRect(0, y - 8, W + 1, 8); b.fillRect(0, y + 18, W + 1, 10); }
@@ -467,6 +564,7 @@ const SPR = {
   storm:   {acc:10, g:["1................","121..............",".2211111a11......","..2222222a2111111","...4333333a3222..","....43333a.......",".....44.........."]},
   rocket:  {acc:22, g:["..1...............",".121..............","aa11111111111.....","a22222222222211...","a2222222222222211a","a33333333333333...","aa3333333333......",".343..............","..3..............."]},
   golden:  {acc:9,  g:["111...............","12211.............",".22221111111......","..2222222211111111","...a3333333332222.","....33333.........",".....a............"]},
+  comet:   {acc:10, map:{'1':11, '2':21, '3':20, '4':14}, g:["1..................","11.................","121................",".2211111111........","..a22222222111111aa","...33333333332222a.","....43333..........",".....a............."]},
   solar:   {acc:22, map:{'1':11, '2':10, '3':9, '4':8}, g:["11...............","1211.............",".221111111.......","..222222111111111","...43333333222...","....433333.......",".....44.........."]},
 };
 for (const k in SPR){ const w = Math.max(...SPR[k].g.map(r => r.length)); SPR[k].g = SPR[k].g.map(r => r.padEnd(w, '.')); }
@@ -514,6 +612,7 @@ const PAINT_ART = {
   rainbow:   {anim:true, f:(x, y, c, b, ph) => [22, 9, 10, 17, 20, 14][((x >> 1) + ph) % 6]},
   ice:       {s:[21, 20, 19, 16], f:(x, y, c, b) => h2d(x, y) < 0.1 ? 11 : b},
   goldfoil:  {anim:true, s:[10, 9, 10, 8], f:(x, y, c, b, ph) => ((x - y + 40 - ph * 3) % 9 === 0) ? 11 : b},
+  comet:     {anim:true, ol:2, f:(x, y, c, b, ph) => c < 4 && ((x - y * 2 + 40 - ph * 3) % 8 === 0) ? 10 : b},   // Daily Flight only: a gold glint sweeps along the wings
   ufo:       {s:[18, 17, 16, 15], f:(x, y, c, b) => c < 4 && y === 3 && x % 3 === 0 ? 10 : b},
 };
 const MASTERY_COLS = {dart:[10, 9, 22, 0], glider:[19, 18, 10, 16], jet:[22, 9, 10, 0], stunt:[7, 6, 10, 4], fighter:[16, 17, 10, 23], cargo:[13, 8, 10, 4], origami:[22, 7, 10, 4],

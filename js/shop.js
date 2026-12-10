@@ -42,7 +42,8 @@ function grantUnlocks(quiet){
 }
 
 // ---------- end-of-run progression ----------
-function progressRun(m, earned){
+// daily = true: a rewarded Daily Flight. It gives player XP only (the Comet has no mastery and pets stay home).
+function progressRun(m, earned, daily){
   const lines = [], pd = PD(), P = PLANES[save.plane];
   // player XP
   const xp = Math.round(m * ECON.XP_PER_M + earned * ECON.XP_PER_COIN + (run.nears || 0) * ECON.XP_PER_NEAR + ECON.XP_PER_RUN);
@@ -60,7 +61,7 @@ function progressRun(m, earned){
     lines.push(`<div class="pg up">LEVEL ${L}! <span>${coinHTML(c)}${s ? ' ' + starHTML(s) : ''}${extra}</span></div>`);
   }
   // plane mastery (meters flown with this plane)
-  if (pd.mlv < ECON.MASTERY_MAX){
+  if (!daily && pd.mlv < ECON.MASTERY_MAX){
     pd.mxp += m;
     while (pd.mlv < ECON.MASTERY_MAX && pd.mxp >= ECON.MASTERY_XP(pd.mlv)){
       pd.mxp -= ECON.MASTERY_XP(pd.mlv); pd.mlv++;
@@ -72,7 +73,7 @@ function progressRun(m, earned){
     }
   }
   // pets level up by flying with them
-  for (const id of save.pets.eq){
+  for (const id of daily ? [] : save.pets.eq){
     const q = save.pets.own[id]; if (!q || q.lv >= ECON.PET_MAX) continue;
     q.xp += m;
     while (q.lv < ECON.PET_MAX && q.xp >= ECON.PET_XP(q.lv)){ q.xp -= ECON.PET_XP(q.lv); q.lv++; lines.push(`<div class="pg pt">${PETS[id].name} → LV ${q.lv}</div>`); }
@@ -84,7 +85,7 @@ function progressRun(m, earned){
   const stars = save.stars - run.star0;
   const lvlK = save.xp / ECON.LEVEL_XP(save.lvl), mk = pd.mlv >= ECON.MASTERY_MAX ? 1 : pd.mxp / ECON.MASTERY_XP(pd.mlv);
   return `<div class="pg xp"><b>LV ${save.lvl}</b>${bar(lvlK)}<span>+${xp} XP</span></div>
-    <div class="pg xp"><b>${pd.mlv >= ECON.MASTERY_MAX ? '<span class="gold">★ MASTERED</span>' : 'M' + pd.mlv}</b>${bar(mk, 'm')}<span>${P.name}</span></div>
+    ${daily ? '' : `<div class="pg xp"><b>${pd.mlv >= ECON.MASTERY_MAX ? '<span class="gold">★ MASTERED</span>' : 'M' + pd.mlv}</b>${bar(mk, 'm')}<span>${P.name}</span></div>`}
     ${lines.slice(0, 4).join('')}${lines.length > 4 ? `<div class="pg">+${lines.length - 4} MORE…</div>` : ''}
     ${stars > 0 ? `<div class="pg st">STARS EARNED ${starHTML(stars)}</div>` : ''}`;
 }

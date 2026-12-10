@@ -11,7 +11,7 @@ let cine = null, zoom = 1, flashC = 11, dragonPath = [], dragonK = 0, craneK = 0
 let run = null, overAt = 0, launchAt = 0, crashPlane = null, kidThrow = 0, lastDist = 0;
 const titleP = {x:0, y:100, a:0};
 let titlePets = [];
-const AB_IC = {flip:'flip', thermal:'updraft', burner:'rocket', guns:'guns', roll:'double', bombs:'bombs', flap:'feather', cloak:'cloak', pulse:'pulse', hyper:'rocket', midas:'midas', flare:'flare'};
+const AB_IC = {comet:'rocket', flip:'flip', thermal:'updraft', burner:'rocket', guns:'guns', roll:'double', bombs:'bombs', flap:'feather', cloak:'cloak', pulse:'pulse', hyper:'rocket', midas:'midas', flare:'flare'};
 const TITLE_M = /[?&]m=(\d+)/.test(location.search) ? +location.search.match(/[?&]m=(\d+)/)[1] : 330; // ?m=900 previews the sky at that distance
 const distM = () => world ? world.maxM : 0;
 
@@ -24,7 +24,7 @@ el.hudMul = document.createElement('span'); el.hudMul.className = 'mul hidden'; 
 let hudM = -1, hudC = -1;
 function show(e, on){ e.classList.toggle('hidden', !on); }
 function refreshToggles(){ el.btnSound.textContent = save.sound ? 'SOUND ON' : 'SOUND OFF'; el.btnSound.classList.toggle('off', !save.sound); el.btnFx.textContent = save.fx ? 'FX ON' : 'FX OFF'; el.btnFx.classList.toggle('off', !save.fx); }
-function refreshTitle(){ ensureMissions(); renderMissions(); el.titleBest.textContent = save.best > 0 ? `BEST ${save.best}m  ·  ${save.coins} COINS` : ''; }
+function refreshTitle(){ ensureMissions(); renderMissions(); refreshDailyBtn(); el.titleBest.textContent = save.best > 0 ? `BEST ${save.best}m  ·  ${save.coins} COINS` : ''; }
 let toastTimer = 0;
 function toast(msg){ el.toast.textContent = msg; el.toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.toast.classList.remove('show'), 1700); }
 
@@ -45,37 +45,47 @@ function validEq(){
   for (const t in e){ const own = save.cos[t] && save.cos[t][e[t]]; const mine = t === 'paint' && e[t] === 'm_' + save.plane && PD().mlv >= ECON.MASTERY_PAINT_AT; if (!own && !mine) e[t] = {paint:'paper', trail:'paper', decal:'none', crash:'crumple'}[t]; }
   return e;
 }
-function startRun(){
-  stats = currentStats();
+// daily = true: today's Daily Flight (seeded course, the Comet, no pets or upgrades, so everyone flies the same thing)
+function startRun(daily){
   const forceLeg = (location.search.match(/[?&]legend=(\w+)/) || [])[1];
+  if (daily){
+    const seed = dailySeed(), dz = dailyZoneIdx();
+    stats = buildStats('comet', null, {}, []);
+    world = makeWorld(seed, stats, {daily:dz, legend:!!forceLeg || makeRng(seed ^ 0x2545f491)() < DAILY.LEGEND, legendKind:forceLeg && forceLeg !== '1' ? forceLeg : ''});
+  } else {
+  stats = currentStats();
   const legChance = Math.min(PU.LEGEND_MAX, PU.LEGEND_BASE + PU.LEGEND_PITY * save.noLegend);
   world = makeWorld((Math.random() * 1e9) | 0, stats, {legend:!!forceLeg || Math.random() < legChance, legendKind:forceLeg && forceLeg !== '1' ? forceLeg : '', legendAt:forceLeg ? 2 : null});
+  }
   cine = null; zoom = 1; dragonPath = []; comboPop = null;
   state = 'launch'; meterPh = 0; meter = 0; kidThrow = 0; crashPlane = null; slowT = 0; timeScale = 1; shake = 0;
   trail = []; parts = []; pops = [];
-  run = {eq:validEq(), star0:save.stars, stars:0, abUses:0, kills:0, coinsBank:0, time:0, best0:save.best, passedBest:false, hintT:0, held:false, released:false, fresh:[], sighted:{}, nears:0, gx0:0, k1000:false, noClimbX:0, maxNoClimb:0, zoneMax:0, ghostRec:[], ghostT:0};
+  run = {daily:!!daily, rewarded:!!daily && dailyAvailable(), paid:false, lap:0, eq:daily ? {paint:'comet', trail:'comet', decal:'none', crash:'confetti'} : validEq(), star0:save.stars, stars:0, abUses:0, kills:0, coinsBank:0, time:0, best0:save.best, passedBest:false, hintT:0, held:false, released:false, fresh:[], sighted:{}, nears:0, gx0:0, k1000:false, noClimbX:0, maxNoClimb:0, zoneMax:0, ghostRec:[], ghostT:0};
   buddy = null; ambFx = []; loadGhost(); ensureMissions(); noteP = null;
+  if (daily){ ghost = null; run.best0 = dailyDayBest(); }
   const eg = (location.search.match(/[?&]egg=([\w,]+)/) || [])[1] || '', R = Math.random;
   run.eggs = {ufo:R() < EGG.UFO || eg.includes('ufo'), whale:R() < EGG.WHALE || eg.includes('whale'), nessie:R() < EGG.NESSIE || eg.includes('nessie'), note:R() < EGG.NOTE || eg.includes('note'), bigp:R() < EGG.BIGP || eg.includes('bigp')};
-  run.noteAt = 8 + R() * 20; run.weather = eg.includes('rain') ? 'rain' : eg.includes('fog') ? 'fog' : R() < EGG.RAIN ? 'rain' : R() < EGG.FOG / (1 - EGG.RAIN) ? 'fog' : '';
+  if (daily) for (const k in run.eggs) run.eggs[k] = false;
+  run.noteAt = 8 + R() * 20; run.weather = daily ? '' : eg.includes('rain') ? 'rain' : eg.includes('fog') ? 'fog' : R() < EGG.RAIN ? 'rain' : R() < EGG.FOG / (1 - EGG.RAIN) ? 'fog' : '';
   if (SEASON) setTimeout(() => sight('season'), 1500);
   camX = world.plane.x - W * 0.3; camY = -14;
   launchAt = performance.now();
   show(el.title, false); show(el.over, false); show(el.corner, false); show(el.hud, true); show(el.hint, false);
   hudM = hudC = -1; updHud(); measureHud(); setupAbBtn();
   flash = 0.25;
+  if (daily) showZoneBanner('DAILY FLIGHT · ' + ZONES[world.daily].name);
 }
 function doLaunch(){
   const p = world.plane, m = meter, perfect = m >= CFG.PERFECT;
   p.v = launchSpeed(m, stats); p.a = p.pitch = CFG.LAUNCH_ANGLE;
   state = 'fly'; kidThrow = 0.35; sfx.launch();
-  save.runs++; persist();   // a run counts once the plane is thrown, so leaving mid-flight still records it
+  save.runs++; if (run.rewarded) dailyClaim(); persist();   // a run counts once the plane is thrown, so leaving mid-flight still records it (and uses up today's Daily reward)
   pop(perfect ? 'PERFECT!' : m > 0.65 ? 'GOOD!' : m > 0.35 ? 'OK' : 'WEAK...', p.x + 10, p.y + 16, PAL[perfect ? 19 : m > 0.65 ? 10 : 7], perfect ? 1.3 : 1);
   burst(p.x - 4, p.y, perfect ? 16 : 8, perfect ? [19, 18, 11] : [11, 12], 50, {g:0});
   if (perfect){ shake = 0.25; flash = 0.2; }
   if (!save.hint) show(el.hint, true);
   const give = (location.search.match(/[?&]pu=([\w,]+)/) || [])[1];   // ?pu=shield,ghost gives power-ups at launch (testing)
-  const zq = (location.search.match(/[?&]zone=(\d)/) || [])[1]; if (zq) jumpToZone(+zq - 1);   // ?zone=3 starts in zone 3 (testing)
+  const zq = (location.search.match(/[?&]zone=(\d)/) || [])[1]; if (zq && !run.daily) jumpToZone(+zq - 1);   // ?zone=3 starts in zone 3 (testing)
   if (give) give.split(',').forEach(id => { if (PU_BY[id]){ applyPU(world, id); world.events.push({type:'pu', id, x:p.x, y:p.y}); } });
 }
 function doCrash(e){
@@ -91,6 +101,8 @@ function doCrash(e){
 }
 function endRun(){
   state = 'over'; show(abBtn, false);
+  if (run.daily) return endDailyRun();
+  el.over.classList.remove('daily'); el.newBest.textContent = 'NEW BEST!';
   const m = world.maxM, earned = world.coinsRun, nb = m > run.best0 && m > 0;   // vs the best before this run (saveProgress may have stored part of it)
   if (m > save.best) save.best = m;
   save.coins += earned; save.st.dist += m; save.st.abilities += run.abUses; save.st.kills += run.kills;
@@ -121,6 +133,7 @@ if (window.ResizeObserver) new ResizeObserver(fitOver).observe(el.over.querySele
 // Leaving mid-run (tab hidden, page closed, Back button, ARCADE): keep the distance flown so far as the best.
 // Coins are still only banked when the run ends, as before.
 function saveProgress(){
+  if (run && run.daily){ dailyLeave(); persist(); return; }
   if (run && world && (state === 'fly' || state === 'crashed') && world.maxM > save.best) save.best = world.maxM;
   persist();
 }
@@ -160,6 +173,7 @@ function feathers(x, y, n, o){
 }
 function onZone(e){
   const Z = ZONES[e.z];
+  if (world.daily != null){ if (e.lap > run.lap){ run.lap = e.lap; showZoneBanner('LAP ' + (e.lap + 1) + ' · ' + Z.name); sfx.zone(); } return; }   // Daily Flight: one theme, banner only when it speeds up
   run.zoneMax = Math.max(run.zoneMax, e.z);
   if (!save.zonesSeen[Z.id]){ save.zonesSeen[Z.id] = true; persist(); }
   if (e.z === 6) sight('space');
@@ -226,6 +240,7 @@ function handleEvents(){
       }
       case 'golden': popScreen('GOLDEN PIGEON! +' + HAZ.GOLDEN_COINS, PAL[10], 1.4); burst(e.x, e.y, 50, [10, 11, 9], 140, {g:20, star:true}); flash = 0.4; flashC = 10; sfx.best(); sight('golden'); break;
       case 'zap': flash = Math.max(flash, 0.3); flashC = 11; shake = Math.max(shake, 0.25); sfx.zap(); break;
+      case 'shower': popScreen('COIN SHOWER!', PAL[10], 1.3); sfx.pu(1); burst(e.x, e.y, 20, [10, 11, 9], 80, {g:60}); break;
       case 'coinCloud': popScreen('SECRET COIN CLOUD!', PAL[10], 1.3); sfx.sight(); sight('coincloud'); break;
       case 'zone': onZone(e); break;
       case 'ability': onAbility(e); break;
@@ -304,7 +319,7 @@ function update(dt){
     run.ghostT += gdt; if (!run.gx0) run.gx0 = p.x;
     if (run.ghostT >= 0.1 && run.ghostRec.length < 3000){ run.ghostT -= 0.1; run.ghostRec.push([Math.round(p.x - run.gx0), Math.round(p.y), Math.round(p.a * 100)]); }
     if ((run.time * 4 | 0) !== ((run.time - gdt) * 4 | 0)) checkMissions();
-    if (!run.k1000 && world.maxM >= 1000){ run.k1000 = true; popScreen('1000 METERS!!', PAL[10], 2.2); flash = 0.5; flashC = 10; sfx.best(); for (let i = 0; i < 4; i++) burst(p.x + (i - 1.5) * 40, p.y + 30, 40, [22, 10, 18, 14], 160, {g:30, star:true}); sight('thousand'); checkBadges(); }
+    if (!run.k1000 && !run.daily && world.maxM >= 1000){ run.k1000 = true; popScreen('1000 METERS!!', PAL[10], 2.2); flash = 0.5; flashC = 10; sfx.best(); for (let i = 0; i < 4; i++) burst(p.x + (i - 1.5) * 40, p.y + 30, 40, [22, 10, 18, 14], 160, {g:30, star:true}); sight('thousand'); checkBadges(); }
     if (hold) run.held = true; else if (run.held) run.released = true;
     if (!save.hint && !el.hint.classList.contains('hidden')){ run.hintT += dt; if (run.hintT > 6 || (run.hintT > 2.5 && run.held && run.released)){ show(el.hint, false); save.hint = true; persist(); } }
     if (run.best0 > 0 && !run.passedBest && world.maxM > run.best0){ run.passedBest = true; popScreen('NEW BEST!', PAL[19], 1.8); sfx.best(); confetti(); flash = 0.25; }
