@@ -62,6 +62,8 @@ Everything together costs about 263,000 coins and 1,040 Stars. The full table is
 - **Daily Flight**: share of players who fly it each day, streak length, share-card use, and whether it raises D1 / D7 retention.
 - Supporting: share-button use, the share of players who find each secret, pet and cosmetic purchases.
 
+Most of these are now tracked with [GoatCounter](https://www.goatcounter.com): free, open source, no cookies and no personal data. The game sends anonymous counters only (runs, runs per visit, return visits by day, furthest zone, Hangar opens, time to first purchase, shares, and two one-tap feedback questions). The full list is in the [playtest script](docs/playtest-script.md#what-the-analytics-shows). It is off in `?test` mode and for anyone who opens the game once with `?me=1`.
+
 ## Playtest learnings
 
 - **Playtest 2 (2026-12-08):** feedback asked for a once-a-day special run with an overpowered plane on a different map that pays a good coin boost, like Pocket Tour's daily challenge. Built as **Daily Flight** (see decisions above). Number of players, quotes and other observations: [TO FILL]
@@ -96,6 +98,7 @@ js/game.js        game flow, events, crash effects
 js/render.js      world drawing, trails, sightings
 js/shop.js        Hangar menu, upgrades, XP and levels
 js/daily.js       Daily Flight: dates, streak, payout, result card, share
+js/analytics.js   anonymous play counters (GoatCounter) and the in-game feedback question
 js/main.js        startup, input, menus, debug mode
 ```
 
@@ -103,4 +106,4 @@ js/main.js        startup, input, menus, debug mode
 
 **Saves:** stored in `localStorage` under `paperplane.save` (save version 3, which added Daily Flight). Older saves are upgraded automatically, and the original is kept as a backup (`paperplane.save.v1`, `paperplane.save.v2`).
 
-**Docs:** [PRD](docs/PRD.md) · [Decision log](docs/decision-log.md) · [Playtest template](docs/playtest-template.md) · [Roadmap](docs/roadmap.md)
+**Docs:** [PRD](docs/PRD.md) · [Decision log](docs/decision-log.md) · [Playtest script](docs/playtest-script.md) · [Playtest template](docs/playtest-template.md) · [Roadmap](docs/roadmap.md)

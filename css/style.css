@@ -265,3 +265,10 @@ html.retro body{background:#13231a}
 .dly-best{font-size:8px;color:var(--pink)}
 .dly-best b{font-weight:normal;color:var(--cream)}
 @media (max-height:760px){.dly{gap:6px}.dly-rows .dr{padding:4px 9px}}
+/* feedback question on the game-over card (js/analytics.js) */
+.ask{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:340px;background:rgba(18,11,34,.55);border:2px solid var(--ink);border-radius:14px;padding:10px 10px 8px}
+.ask-q{font-size:10px;line-height:1.5;color:var(--mint)}
+.ask-opts{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.ask-opts .btn{min-width:44px;min-height:44px;padding:10px 12px;font-size:11px}
+.ask-scale{display:flex;justify-content:space-between;width:100%;max-width:280px;font-size:7px;color:var(--pink)}
+.ask-skip{font-family:var(--font);font-size:8px;color:var(--pink);background:none;border:0;padding:6px 10px;cursor:pointer;opacity:.8}

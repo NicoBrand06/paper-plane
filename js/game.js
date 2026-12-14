@@ -79,7 +79,7 @@ function doLaunch(){
   const p = world.plane, m = meter, perfect = m >= CFG.PERFECT;
   p.v = launchSpeed(m, stats); p.a = p.pitch = CFG.LAUNCH_ANGLE;
   state = 'fly'; kidThrow = 0.35; sfx.launch();
-  save.runs++; if (run.rewarded) dailyClaim(); persist();   // a run counts once the plane is thrown, so leaving mid-flight still records it (and uses up today's Daily reward)
+  save.runs++; if (run.rewarded) dailyClaim(); persist(); anRunStart(run.daily);   // a run counts once the plane is thrown, so leaving mid-flight still records it (and uses up today's Daily reward)
   pop(perfect ? 'PERFECT!' : m > 0.65 ? 'GOOD!' : m > 0.35 ? 'OK' : 'WEAK...', p.x + 10, p.y + 16, PAL[perfect ? 19 : m > 0.65 ? 10 : 7], perfect ? 1.3 : 1);
   burst(p.x - 4, p.y, perfect ? 16 : 8, perfect ? [19, 18, 11] : [11, 12], 50, {g:0});
   if (perfect){ shake = 0.25; flash = 0.2; }
@@ -101,6 +101,7 @@ function doCrash(e){
 }
 function endRun(){
   state = 'over'; show(abBtn, false);
+  anRunEnd(run.daily, world.maxM, run.zoneMax);
   if (run.daily) return endDailyRun();
   el.over.classList.remove('daily'); el.newBest.textContent = 'NEW BEST!';
   const m = world.maxM, earned = world.coinsRun, nb = m > run.best0 && m > 0;   // vs the best before this run (saveProgress may have stored part of it)
@@ -117,7 +118,7 @@ function endRun(){
   rollMissions();
   lastDist = m;
   el.ovDist.textContent = m + 'm'; el.ovCoins.textContent = '+' + earned; el.ovBest.textContent = save.best + 'm'; el.ovBank.textContent = save.coins; el.ovStars.textContent = save.stars;
-  show(el.newBest, nb); show(el.hud, false); show(el.over, true); show(el.corner, true); fitOver();
+  show(el.newBest, nb); show(el.hud, false); show(el.over, true); show(el.corner, true); anAsk(); fitOver();
   overAt = performance.now();
   if (nb) sfx.best();
 }

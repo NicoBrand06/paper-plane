@@ -15,7 +15,7 @@ function pay(c, s){
     const need = [save.coins < c ? (c - save.coins) + ' COINS' : '', save.stars < s ? (s - save.stars) + ' STARS' : ''].filter(Boolean).join(' + ');
     toast('NEED ' + need + ' MORE'); sfx.stall(); return false;
   }
-  save.coins -= c; save.stars -= s; sfx.buy(); return true;
+  save.coins -= c; save.stars -= s; sfx.buy(); anPurchase(); return true;
 }
 const pips = (n, max, cls) => `<div class="pips ${cls || ''}">${Array.from({length:max}, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
 const bar = (k, cls) => `<div class="bar ${cls || ''}"><i style="width:${Math.round(clamp(k, 0, 1) * 100)}%"></i></div>`;
@@ -125,7 +125,7 @@ let hTab = 'planes', cosTab = 'paint', cxSub = 'pu', hangarOpen = false, showFy 
 function openShop(tab){
   if (tab) hTab = tab;
   if (state === 'over'){ show(el.over, false); state = 'title'; titleT = 0; trail.length = 0; }
-  hangarOpen = true; grantUnlocks(true);
+  hangarOpen = true; grantUnlocks(true); anHangarOpen();
   show(el.title, false); show(el.corner, false); show(hg.root, true); renderHangar();
   requestAnimationFrame(measureShow);
 }
