@@ -70,7 +70,7 @@ function endDailyRun(){
   $('#odBest').innerHTML = `TODAY'S BEST <b>${fmtM(d.dayBest)}m</b> · ALL-TIME <b>${fmtM(d.best)}m</b>`;
   el.over.classList.add('daily'); el.newBest.textContent = "TODAY'S BEST!";
   el.ovDist.textContent = fmtM(m) + 'm'; el.ovBank.textContent = save.coins; el.ovStars.textContent = save.stars;
-  show(el.newBest, nb); show(el.hud, false); show(el.over, true); show(el.corner, true); fitOver();
+  show(el.newBest, nb); show(el.hud, false); show(el.over, true); show(el.corner, true); anAsk(); fitOver();
   overAt = performance.now();
   if (nb) sfx.best();
 }
@@ -81,12 +81,13 @@ const gameLink = () => /^https?:$/.test(location.protocol) ? location.origin + l
 async function shareDaily(){
   const s = dailyStreakNow(), text = `🛩️ Daily Flight ${todayStr()}: ${fmtM(dailyDayBest() || lastDist)}m` + (s ? ` · 🔥 ${s}-day streak` : ''), link = gameLink();
   if (navigator.share && matchMedia('(pointer:coarse)').matches){   // phones: the share sheet
-    try { await navigator.share({text: text + '\n' + link}); return; } catch (e){ if (e && e.name === 'AbortError') return; }
+    try { await navigator.share({text: text + '\n' + link}); anShare('daily'); return; } catch (e){ if (e && e.name === 'AbortError') return; }
   }
   let ok = false; const full = text + '\n' + link;
   try { if (navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(full); ok = true; } } catch (e) {}
   if (!ok){ try { const ta = document.createElement('textarea'); ta.value = full; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (e) {} }
   toast(ok ? 'COPIED! PASTE IT TO A FRIEND' : 'COULD NOT COPY :(');
+  if (ok) anShare('daily');
 }
 
 // ---------- menu button: glows when today's flight is ready, counts down once it's used ----------

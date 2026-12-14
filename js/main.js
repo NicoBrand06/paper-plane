@@ -21,7 +21,7 @@ function onPress(){
   if (state === 'over'){ if (performance.now() - overAt > 450){ startRun(); holdBlocked = true; } }
 }
 function onRelease(){ inputDown = false; holdBlocked = false; }
-const uiTarget = e => e.target && e.target.closest && e.target.closest('button, .modal, #toast');
+const uiTarget = e => e.target && e.target.closest && e.target.closest('button, a, .modal, #toast, #ovAsk');
 window.addEventListener('pointerdown', e => { if (uiTarget(e)) return; if (sunTap(e)){ if (e.cancelable) e.preventDefault(); return; } pointers.add(e.pointerId); if (e.cancelable) e.preventDefault(); onPress(); }, {passive:false});
 const ptrUp = e => { pointers.delete(e.pointerId); if (!pointers.size && !keyHeld) onRelease(); };
 window.addEventListener('pointerup', ptrUp); window.addEventListener('pointercancel', ptrUp);
@@ -65,6 +65,7 @@ async function share(){
   try { if (navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(text); ok = true; } } catch (e) {}
   if (!ok){ try { const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (e) {} }
   toast(ok ? 'COPIED! PASTE IT TO A FRIEND' : 'COULD NOT COPY :(');
+  if (ok) anShare('normal');
 }
 
 // ---------- power-up codex & run summary ----------
